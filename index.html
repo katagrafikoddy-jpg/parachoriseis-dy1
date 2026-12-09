@@ -1,416 +1,736 @@
-<!DOCTYPE html>
-<html lang="el">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ | ΠΑΡΑΧΩΡΗΣΕΙΣ ΚΤΗΡΙΩΝ</title>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <style>
-    :root { --p:#1b4965; --pl:#2c6e91; --ac:#0f766e; --bg:#f1f5f9; --txt:#1e293b; --mut:#64748b; --brd:#cbd5e1; --ok:#15803d; --warn:#b45309; --err:#b91c1c; }
-    * { box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; }
-    body { margin:0; background:var(--bg); color:var(--txt); }
-    #loginScreen { min-height:100vh; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#1b4965,#0f766e); padding:16px; }
-    .login-card { background:#fff; width:100%; max-width:390px; padding:30px 26px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,.2); }
-    .login-card h1 { margin:0 0 6px; font-size:1.2rem; color:var(--p); }
-    .login-card p { margin:0 0 20px; font-size:.84rem; color:var(--mut); }
-    #appScreen { display:none; }
-    header { background:var(--p); color:#fff; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
-    header h1 { margin:0; font-size:1.12rem; }
-    header small { opacity:.85; font-size:.78rem; }
-    .user-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-    .user-pill { background:rgba(255,255,255,.18); padding:5px 12px; border-radius:20px; font-size:.8rem; }
-    .nav-tabs { background:#fff; border-bottom:1px solid var(--brd); padding:0 20px; display:flex; gap:4px; overflow-x:auto; }
-    .tab-btn { background:none; border:none; border-bottom:3px solid transparent; padding:13px 14px; font-weight:600; font-size:.83rem; color:var(--mut); cursor:pointer; white-space:nowrap; }
-    .tab-btn.active { color:var(--p); border-bottom-color:var(--p); }
-    .wrap { max-width:1320px; margin:20px auto; padding:0 16px; }
-    .tab-sec { display:none; }
-    .tab-sec.active { display:block; }
-    .grid-2 { display:grid; grid-template-columns:360px 1fr; gap:20px; }
-    @media(max-width:920px){ .grid-2 { grid-template-columns:1fr; } }
-    .card { background:#fff; border-radius:10px; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,.05); border:1px solid #e2e8f0; margin-bottom:18px; }
-    h2 { margin-top:0; font-size:1rem; color:var(--p); border-bottom:2px solid var(--bg); padding-bottom:9px; }
-    .fg { margin-bottom:11px; }
-    label { display:block; font-size:.78rem; font-weight:600; margin-bottom:4px; color:#334155; }
-    input,select,textarea { width:100%; padding:8px 10px; border:1px solid var(--brd); border-radius:6px; font-size:.87rem; background:#fff; }
-    input[readonly] { background:#f8fafc; color:var(--mut); }
-    .r2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    button { cursor:pointer; border:none; border-radius:6px; padding:9px 13px; font-weight:600; font-size:.84rem; }
-    .btn-p { background:var(--p); color:#fff; width:100%; }
-    .btn-p:hover { background:var(--pl); }
-    .btn-ac { background:var(--ac); color:#fff; }
-    .btn-out { background:rgba(255,255,255,.15); color:#fff; border:1px solid rgba(255,255,255,.3); }
-    .btn-sm { padding:5px 8px; font-size:.75rem; }
-    .btn-ed { background:#e0f2fe; color:#0369a1; }
-    .btn-ok { background:#dcfce7; color:var(--ok); }
-    .btn-del { background:#fee2e2; color:var(--err); }
-    .btn-chat { background:#f3e8ff; color:#6b21a8; }
-    .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:14px; }
-    .sbox { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px; text-align:center; }
-    .sbox strong { display:block; font-size:1.35rem; color:var(--p); }
-    .sbox span { font-size:.73rem; color:var(--mut); font-weight:600; }
-    table { width:100%; border-collapse:collapse; font-size:.83rem; }
-    th,td { text-align:left; padding:9px 7px; border-bottom:1px solid #e2e8f0; }
-    th { background:#f8fafc; color:#475569; font-weight:600; }
-    .badge { padding:3px 8px; border-radius:12px; font-size:.72rem; font-weight:600; display:inline-block; }
-    .st-ok { background:#dcfce7; color:var(--ok); }
-    .st-p { background:#fef3c7; color:var(--warn); }
-    .st-no { background:#fee2e2; color:var(--err); }
-    .al { padding:9px; border-radius:6px; font-size:.82rem; margin-bottom:11px; display:none; }
-    .al-err { background:#fee2e2; color:var(--err); border:1px solid #fca5a5; }
-    .al-ok { background:#dcfce7; color:var(--ok); border:1px solid #86efac; }
+/* === 1. ΒΑΛΕ ΕΔΩ ΤΑ ΠΡΑΓΜΑΤΙΚΑ ΚΛΕΙΔΙΑ ΤΟΥ FIREBASE PROJECT ΣΟΥ === */
+const firebaseConfig = {
+  apiKey: "ΒΑΛΕ_ΕΔΩ_ΤΟ_API_KEY",
+  authDomain: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID.firebaseapp.com",
+  projectId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID",
+  storageBucket: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID.appspot.com",
+  messagingSenderId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_SENDER_ID",
+  appId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_APP_ID"
+};
 
-    /* ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ */
-    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .cal-dn { text-align:center; font-weight:700; font-size:.76rem; color:var(--mut); padding:6px 0; background:#f8fafc; border-radius:4px; }
-    .cal-c { min-height:90px; border:1px solid #e2e8f0; border-radius:6px; padding:6px; background:#fff; font-size:.76rem; }
-    .cal-c.emp { background:#f8fafc; border-color:transparent; }
-    .cal-c.tod { border:2px solid var(--p); }
-    .cal-ev {
-      background:#e0f2fe;
-      color:#0c4a6e;
-      border-left:3px solid var(--p);
-      padding:3px 5px;
-      border-radius:4px;
-      margin-top:3px;
-      font-size:.72rem;
-      overflow:hidden;
-      text-overflow:ellipsis;
-      white-space:nowrap;
-      cursor:pointer;
-      transition:transform .12s, box-shadow .12s;
-    }
-    .cal-ev:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,.12); }
-    .cal-ev.pend { background:#fef3c7; color:#78350f; border-left-color:#d97706; }
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+db.enablePersistence().catch(() => {});
 
-    /* ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ */
-    #eventTooltip {
-      position:fixed;
-      display:none;
-      z-index:9999;
-      background:#ffffff;
-      border:1px solid #cbd5e1;
-      border-top:4px solid var(--p);
-      border-radius:10px;
-      padding:12px 14px;
-      width:295px;
-      box-shadow:0 12px 28px rgba(15,23,42,0.18);
-      pointer-events:none;
-      font-size:.8rem;
-      line-height:1.45;
-      color:var(--txt);
-    }
-    #eventTooltip::after {
-      content:"";
-      position:absolute;
-      bottom:-8px;
-      left:20px;
-      border-width:8px 8px 0;
-      border-style:solid;
-      border-color:#ffffff transparent transparent transparent;
-    }
-    .tt-title { font-weight:700; font-size:.88rem; color:var(--p); margin-bottom:4px; }
-    .tt-row { margin-top:3px; color:#334155; }
-    .tt-row strong { color:#64748b; font-size:.74rem; text-transform:uppercase; margin-right:4px; }
+const K_S = 'dy_s_firebase_v2';
 
-    .b-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:14px; font-size:.82rem; }
-    .b-bar div strong { display:block; color:var(--mut); font-size:.72rem; }
+const DEF_U = [
+  { username: 'admin', password: '1234', fullName: 'Γεωργίου Απόστολος', role: 'Διαχειριστής', department: 'Διοίκηση', email: '', phone: '' },
+  { username: 'politismos', password: '1234', fullName: 'Γραφείο Πολιτισμού', role: 'Χρήστης', department: 'Τμήμα Πολιτισμού', email: '', phone: '' },
+  { username: 'athlitismos', password: '1234', fullName: 'Γραφείο Αθλητισμού', role: 'Χρήστης', department: 'Τμήμα Αθλητισμού', email: '', phone: '' }
+];
 
-    /* MODAL ΣΥΖΗΤΗΣΗΣ ΠΑΡΑΧΩΡΗΣΗΣ & CHAT */
-    .modal-bg {
-      position:fixed; inset:0; background:rgba(15,23,42,0.55);
-      display:none; align-items:center; justify-content:center; z-index:9000; padding:16px;
-    }
-    .modal-box {
-      background:#fff; width:100%; max-width:560px; border-radius:12px;
-      box-shadow:0 15px 35px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:88vh;
-    }
-    .modal-head {
-      background:var(--p); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
-    }
-    .modal-head h3 { margin:0; font-size:.98rem; }
-    .modal-body { padding:16px; overflow-y:auto; flex:1; background:#f8fafc; }
-    .modal-foot { padding:12px 16px; background:#fff; border-top:1px solid #e2e8f0; }
+const DEF_B = [
+  { id: 'b1', name: 'Δημαρχείο Δάφνης-Υμηττού (Αμφιθέατρο)', area: 'ΔΑΦΝΗ', address: 'Έλληνος Στρατιώτου 2, Δάφνη', capacity: 130, department: 'Διοικητικές Υπηρεσίες', equipment: 'Οπτικοακουστικά, Κλιματισμός', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b2', name: 'Πολιτιστικό Κέντρο Δάφνης', area: 'ΔΑΦΝΗ', address: 'Ηλία Ηλιού & Ελ. Βενιζέλου, Δάφνη', capacity: 180, department: 'Τμήμα Πολιτισμού', equipment: 'Μικροφωνική, Προτζέκτορας', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b3', name: 'Δημοτική Βιβλιοθήκη Δάφνης-Υμηττού', area: 'ΔΑΦΝΗ', address: 'Ελ. Βενιζέλου & Ηλία Ηλιού, Δάφνη', capacity: 60, department: 'Τμήμα Πολιτισμού', equipment: 'Αναγνωστήριο, Wi-Fi', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b4', name: 'Κλειστό Γυμναστήριο Δάφνης «Μ. Μουρούτσος»', area: 'ΔΑΦΝΗ', address: 'Αλ. Παπαναστασίου 31, Δάφνη', capacity: 450, department: 'Τμήμα Αθλητισμού', equipment: 'Πίνακας, Αποδυτήρια', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b5', name: 'Πολιτιστικό Κέντρο Υμηττού (Πρώην Δημαρχείο)', area: 'ΥΜΗΤΤΟΣ', address: 'Πλ. Ηρώων Πολυτεχνείου 1, Υμηττός', capacity: 160, department: 'Τμήμα Πολιτισμού', equipment: 'Ηχητική εγκατάσταση, Πιάνο', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b6', name: 'Θέατρο Βράχων «Μελίνα Μερκούρη»', area: 'ΥΜΗΤΤΟΣ', address: 'Τέρμα Αλκίφρονος & Ανδρούτσου, Υμηττός', capacity: 1500, department: 'Τμήμα Πολιτισμού', equipment: 'Ανοιχτό θέατρο, Καμαρίνια', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b7', name: 'Κλειστό Γυμναστήριο Υμηττού «Πυρκάλ»', area: 'ΥΜΗΤΤΟΣ', address: 'Ηλιουπόλεως & Χρ. Σμύρνης, Υμηττός', capacity: 400, department: 'Τμήμα Αθλητισμού', equipment: 'Αποδυτήρια, Φωτισμός', status: 'ΕΝΕΡΓΟ' },
+  { id: 'b8', name: 'Δημοτικό Στάδιο Υμηττού', area: 'ΥΜΗΤΤΟΣ', address: 'Αμισού & Ανδρούτσου, Υμηττός', capacity: 600, department: 'Τμήμα Αθλητισμού', equipment: 'Στίβος, Χλοοτάπητας', status: 'ΕΝΕΡΓΟ' }
+];
 
-    .chat-box {
-      height:420px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
-      border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:10px; margin-bottom:12px;
-    }
-    .msg-item {
-      max-width:82%; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:9px 12px; font-size:.84rem;
-      box-shadow:0 1px 2px rgba(0,0,0,0.03); align-self:flex-start;
-    }
-    .msg-item.mine {
-      align-self:flex-end; background:#e0f2fe; border-color:#bae6fd;
-    }
-    .msg-meta {
-      font-size:.72rem; color:var(--mut); margin-bottom:4px; display:flex; justify-content:space-between; gap:10px;
-    }
-    .msg-meta strong { color:var(--p); }
-    .msg-text { color:var(--txt); line-height:1.4; white-space:pre-wrap; }
-    .chat-form { display:flex; gap:8px; }
-    .chat-form input { flex:1; }
-    .chat-form button { width:auto; padding:9px 18px; }
-  </style>
-</head>
-<body>
+let users = [];
+let buildings = [];
+let bookings = [];
+let globalChat = [];
+let curUser = null;
+let calDate = new Date();
+let activeThreadBkId = null;
+let cloudConnected = false;
 
-<div id="loginScreen">
-  <div class="login-card">
-    <h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1>
-    <p>ΠΛΑΤΦΟΡΜΑ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ ΚΤΗΡΙΩΝ</p>
-    <div id="loginErr" class="al al-err"></div>
-    <form id="loginForm">
-      <div class="fg"><label>ΟΝΟΜΑ ΧΡΗΣΤΗ</label><input type="text" id="uIn" required /></div>
-      <div class="fg"><label>ΚΩΔΙΚΟΣ ΠΡΟΣΒΑΣΗΣ</label><input type="password" id="pIn" required /></div>
-      <button type="submit" class="btn-p">ΕΙΣΟΔΟΣ ΣΤΟ ΣΥΣΤΗΜΑ</button>
-    </form>
-  </div>
-</div>
+try {
+  const s = sessionStorage.getItem(K_S);
+  if (s) curUser = JSON.parse(s);
+} catch (e) {}
 
-<div id="appScreen">
-  <header>
-    <div><h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1><small>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ ΔΗΜΟΤΙΚΩΝ ΚΤΗΡΙΩΝ</small></div>
-    <div class="user-bar">
-      <span class="user-pill" id="uBadge"></span>
-      <button class="btn-ac btn-sm" onclick="exportCSV()">ΕΞΑΓΩΓΗ EXCEL</button>
-      <button class="btn-out btn-sm" onclick="logout()">ΕΞΟΔΟΣ</button>
+const isAdm = () => curUser && curUser.role === 'Διαχειριστής';
+
+function setSyncStatus(ok, msg) {
+  cloudConnected = ok;
+  const badge = document.getElementById('uBadge');
+  if (!badge || !curUser) return;
+  const dot = ok ? '🟢' : '🔴';
+  badge.textContent = `${dot} ${curUser.fullName} (${isAdm() ? 'Διαχειριστής' : 'Χρήστης'})${msg ? ' • ' + msg : ''}`;
+}
+
+function handleFirebaseError(err) {
+  console.error('Firebase Error:', err);
+  setSyncStatus(false, 'Σφάλμα συγχρονισμού Cloud');
+}
+
+/* --- REAL-TIME ΣΥΓΧΡΟΝΙΣΜΟΣ ΜΕ FIRESTORE --- */
+function initFirebaseSync() {
+  db.collection('users').onSnapshot(async snap => {
+    setSyncStatus(true);
+    if (snap.empty) {
+      for (const u of DEF_U) await db.collection('users').doc(u.username).set(u);
+      return;
+    }
+    users = snap.docs.map(d => d.data());
+    if (curUser) {
+      const updated = users.find(u => u.username === curUser.username);
+      if (updated) {
+        curUser = updated;
+        sessionStorage.setItem(K_S, JSON.stringify(curUser));
+      }
+      renderUsers();
+      renderGlobalChat();
+    }
+  }, handleFirebaseError);
+
+  db.collection('buildings').onSnapshot(async snap => {
+    setSyncStatus(true);
+    if (snap.empty) {
+      for (const b of DEF_B) await db.collection('buildings').doc(b.id).set(b);
+      return;
+    }
+    buildings = snap.docs.map(d => d.data());
+    if (curUser) {
+      syncSelects();
+      renderBuildings();
+      renderBookings();
+      renderCal();
+    }
+  }, handleFirebaseError);
+
+  db.collection('bookings').onSnapshot(snap => {
+    setSyncStatus(true);
+    bookings = snap.docs.map(d => d.data());
+    bookings.sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+    if (curUser) {
+      renderBookings();
+      renderCal();
+      renderProfile();
+      if (activeThreadBkId) renderBkThreadMessages();
+    }
+  }, handleFirebaseError);
+
+  db.collection('global_chat').orderBy('id', 'asc').onSnapshot(snap => {
+    globalChat = snap.docs.map(d => d.data());
+    if (curUser) renderGlobalChat();
+  }, handleFirebaseError);
+}
+
+initFirebaseSync();
+
+/* --- ΕΠΙΛΟΓΗ ΜΕΜΟΝΩΜΕΝΗΣ Ή ΕΤΗΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ --- */
+function toggleRecurrence() {
+  const type = document.getElementById('bkRecType').value;
+  const endWrap = document.getElementById('endDateWrap');
+  const endInp = document.getElementById('bkEndDate');
+  const lblStart = document.getElementById('lblStartDate');
+
+  if (type === 'yearly') {
+    lblStart.textContent = 'ΑΠΟ ΗΜΕΡΟΜΗΝΙΑ *';
+    endWrap.style.display = 'block';
+    endInp.required = true;
+    syncEndDateDefault();
+  } else {
+    lblStart.textContent = 'ΗΜΕΡΟΜΗΝΙΑ *';
+    endWrap.style.display = 'none';
+    endInp.required = false;
+    endInp.value = '';
+  }
+}
+
+function syncEndDateDefault() {
+  const type = document.getElementById('bkRecType').value;
+  const startVal = document.getElementById('bkDate').value;
+  const endInp = document.getElementById('bkEndDate');
+  if (type === 'yearly' && startVal && !endInp.value) {
+    const [y, m, d] = startVal.split('-').map(Number);
+    const nextYear = new Date(y + 1, m - 1, d);
+    const yyyy = nextYear.getFullYear();
+    const mm = String(nextYear.getMonth() + 1).padStart(2, '0');
+    const dd = String(nextYear.getDate()).padStart(2, '0');
+    endInp.value = `${yyyy}-${mm}-${dd}`;
+  }
+}
+
+function getWeeklyDates(startStr, endStr) {
+  const dates = [];
+  const [sy, sm, sd] = startStr.split('-').map(Number);
+  const [ey, em, ed] = endStr.split('-').map(Number);
+  let cur = new Date(sy, sm - 1, sd);
+  const end = new Date(ey, em - 1, ed);
+
+  while (cur <= end) {
+    const yyyy = cur.getFullYear();
+    const mm = String(cur.getMonth() + 1).padStart(2, '0');
+    const dd = String(cur.getDate()).padStart(2, '0');
+    dates.push(`${yyyy}-${mm}-${dd}`);
+    cur.setDate(cur.getDate() + 7);
+  }
+  return dates;
+}
+
+/* --- ΩΡΕΣ ΕΛΛΑΔΑΣ (Π.Μ. / Μ.Μ.) --- */
+function formatTimeGR(t24) {
+  if (!t24 || !t24.includes(':')) return t24 || '';
+  const [hStr, mStr] = t24.split(':');
+  let h = parseInt(hStr, 10);
+  const suffix = h >= 12 ? 'μ.μ.' : 'π.μ.';
+  h = h % 12;
+  if (h === 0) h = 12;
+  return `${String(h).padStart(2, '0')}:${mStr} ${suffix}`;
+}
+
+function populateGreekTimeSelects() {
+  let opts = '<option value="">-- Ώρα --</option>';
+  for (let h = 0; h < 24; h++) {
+    for (let m of ['00', '15', '30', '45']) {
+      const val = `${String(h).padStart(2, '0')}:${m}`;
+      opts += `<option value="${val}">${formatTimeGR(val)}</option>`;
+    }
+  }
+  document.getElementById('bkStart').innerHTML = opts;
+  document.getElementById('bkEnd').innerHTML = opts;
+}
+
+function nowStamp() {
+  const d = new Date();
+  return d.toLocaleDateString('el-GR', { timeZone: 'Europe/Athens' }) + ' ' +
+    d.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: true });
+}
+
+/* --- ΓΡΗΓΟΡΟ LOGIN --- */
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const u = document.getElementById('uIn').value.trim().toLowerCase();
+  const p = document.getElementById('pIn').value.trim();
+  const err = document.getElementById('loginErr');
+  err.style.display = 'none';
+
+  try {
+    let found = users.find(x => String(x.username).trim().toLowerCase() === u);
+    if (!found) {
+      const docSnap = await db.collection('users').doc(u).get();
+      if (docSnap.exists) {
+        found = docSnap.data();
+      } else if (u === 'admin') {
+        for (const defU of DEF_U) await db.collection('users').doc(defU.username).set(defU);
+        found = DEF_U[0];
+      }
+    }
+
+    if (!found || String(found.password).trim() !== p) {
+      err.textContent = 'Λάθος όνομα χρήστη ή κωδικός πρόσβασης.';
+      err.style.display = 'block';
+      return;
+    }
+
+    curUser = found;
+    sessionStorage.setItem(K_S, JSON.stringify(found));
+    startApp();
+  } catch (ex) {
+    err.textContent = 'Σφάλμα σύνδεσης με το Firebase (' + ex.message + '). Ελέγξτε τα κλειδιά και τους κανόνες Firestore.';
+    err.style.display = 'block';
+  }
+});
+
+function logout() {
+  sessionStorage.removeItem(K_S);
+  curUser = null;
+  document.getElementById('loginForm').reset();
+  document.getElementById('appScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+}
+
+function startApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appScreen').style.display = 'block';
+  setSyncStatus(cloudConnected);
+  document.getElementById('btnTabUsr').style.display = isAdm() ? 'inline-block' : 'none';
+  document.getElementById('btnTabBld').style.display = isAdm() ? 'inline-block' : 'none';
+  document.getElementById('bFormTitle').textContent = isAdm() ? 'ΝΕΑ ΚΑΤΑΧΩΡΗΣΗ / ΕΓΚΡΙΣΗ' : 'ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ ΠΑΡΑΧΩΡΗΣΗΣ';
+  document.getElementById('bkBtn').textContent = isAdm() ? 'ΚΑΤΑΧΩΡΗΣΗ ΠΑΡΑΧΩΡΗΣΗΣ' : 'ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ';
+  document.getElementById('stWrap').style.display = isAdm() ? 'block' : 'none';
+
+  populateGreekTimeSelects();
+  syncSelects();
+  renderBuildings();
+  renderBookings();
+  renderCal();
+  renderProfile();
+  renderUsers();
+  renderGlobalChat();
+}
+
+function goTab(id, btn) {
+  hideTooltip();
+  document.querySelectorAll('.tab-sec').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'tCal') renderCal();
+  if (id === 'tProf') renderProfile();
+  if (id === 'tChat') renderGlobalChat();
+}
+
+/* --- ΓΕΝΙΚΟ CHAT --- */
+function renderGlobalChat() {
+  document.getElementById('chatMembersList').innerHTML = users.map(u => `
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px;font-size:.82rem;">
+      <strong>${u.fullName}</strong><br>
+      <span style="color:#64748b;font-size:.75rem;">${u.role}${u.department ? ' • ' + u.department : ''}</span>
     </div>
-  </header>
+  `).join('');
 
-  <nav class="nav-tabs">
-    <button class="tab-btn active" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
-    <button class="tab-btn" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
-    <button class="tab-btn" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
-    <button class="tab-btn" id="btnTabBld" onclick="goTab('tBld',this)">ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ</button>
-    <button class="tab-btn" onclick="goTab('tProf',this)">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</button>
-    <button class="tab-btn" id="btnTabUsr" onclick="goTab('tUsr',this)">ΧΡΗΣΤΕΣ</button>
-  </nav>
+  const box = document.getElementById('globalChatBox');
+  if (!globalChat.length) {
+    box.innerHTML = '<div style="text-align:center;color:#64748b;margin:auto;font-size:.84rem;">Δεν υπάρχουν ακόμα μηνύματα.</div>';
+    return;
+  }
 
-  <div class="wrap">
-    <!-- ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ -->
-    <section id="tBook" class="tab-sec active">
-      <div class="grid-2">
-        <div class="card">
-          <h2 id="bFormTitle">ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ ΠΑΡΑΧΩΡΗΣΗΣ</h2>
-          <div id="bErr" class="al al-err"></div>
-          <div id="bOk" class="al al-ok"></div>
-          <form id="bookForm">
-            <div class="fg"><label>ΚΤΗΡΙΟ / ΧΩΡΟΣ *</label><select id="bkBld" required></select></div>
-            <div class="fg"><label>ΦΟΡΕΑΣ / ΣΥΛΛΟΓΟΣ *</label><input type="text" id="bkApp" required /></div>
-            <div class="fg"><label>ΣΚΟΠΟΣ / ΕΚΔΗΛΩΣΗ *</label><input type="text" id="bkPurp" required /></div>
-            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="bkDate" required /></div>
-            <div class="r2 fg">
-              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (ΕΛΛΑΔΑΣ) *</label><select id="bkStart" required></select></div>
-              <div><label>ΩΡΑ ΛΗΞΗΣ (ΕΛΛΑΔΑΣ) *</label><select id="bkEnd" required></select></div>
-            </div>
-            <div class="r2 fg">
-              <div><label>ΠΡΩΤΟΚΟΛΛΟ / ΑΔΑ</label><input type="text" id="bkProt" placeholder="π.χ. 14210/2026" /></div>
-              <div id="stWrap"><label>ΚΑΤΑΣΤΑΣΗ *</label>
-                <select id="bkStat">
-                  <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ</option>
-                  <option value="ΕΓΚΕΚΡΙΜΕΝΗ">ΕΓΚΕΚΡΙΜΕΝΗ</option>
-                  <option value="ΑΠΟΡΡΙΦΘΕΙΣΑ">ΑΠΟΡΡΙΦΘΕΙΣΑ</option>
-                </select>
-              </div>
-            </div>
-            <div class="fg"><label>ΠΑΡΑΤΗΡΗΣΕΙΣ / ΤΗΛΕΦΩΝΟ</label><textarea id="bkNote" rows="2"></textarea></div>
-            <button type="submit" class="btn-p" id="bkBtn">ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ</button>
-          </form>
-        </div>
-
-        <div class="card">
-          <h2>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
-          <div class="stats">
-            <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
-            <div class="sbox"><strong id="stPen" style="color:var(--warn)">0</strong><span>ΠΡΟΣ ΕΓΚΡΙΣΗ</span></div>
-            <div class="sbox"><strong id="stApp" style="color:var(--ok)">0</strong><span>ΕΓΚΕΚΡΙΜΕΝΕΣ</span></div>
-            <div class="sbox"><strong id="stRej" style="color:var(--err)">0</strong><span>ΑΠΟΡΡΙΦΘΕΙΣΕΣ</span></div>
-          </div>
-          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-            <input type="text" id="srchIn" placeholder="Αναζήτηση..." style="max-width:210px" oninput="renderBookings()" />
-            <select id="fltBld" style="max-width:210px" onchange="renderBookings()"></select>
-            <select id="fltSt" style="max-width:180px" onchange="renderBookings()">
-              <option value="">Όλες οι καταστάσεις</option>
-              <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">Προς Έγκριση</option>
-              <option value="ΕΓΚΕΚΡΙΜΕΝΗ">Εγκεκριμένες</option>
-              <option value="ΑΠΟΡΡΙΦΘΕΙΣΑ">Απορριφθείσες</option>
-            </select>
-          </div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead><tr><th>ΗΜ/ΝΙΑ & ΩΡΑ</th><th>ΚΤΗΡΙΟ</th><th>ΦΟΡΕΑΣ & ΣΚΟΠΟΣ</th><th>ΚΑΤΑΣΤΑΣΗ</th><th>ΧΡΗΣΤΗΣ</th><th>ΕΝΕΡΓΕΙΕΣ & ΕΞΕΛΙΞΗ</th></tr></thead>
-              <tbody id="bkTbl"></tbody>
-            </table>
-          </div>
-        </div>
+  box.innerHTML = globalChat.map(m => {
+    const mine = m.uName === curUser.username;
+    return `
+      <div class="msg-item ${mine ? 'mine' : ''}">
+        <div class="msg-meta"><strong>${m.sender} (${m.role})</strong><span>${m.time}</span></div>
+        <div class="msg-text">${m.text}</div>
       </div>
-    </section>
+    `;
+  }).join('');
+  box.scrollTop = box.scrollHeight;
+}
 
-    <!-- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ -->
-    <section id="tCal" class="tab-sec">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label style="margin:0">ΚΤΗΡΙΟ:</label>
-            <select id="calBld" style="width:auto;min-width:260px;font-weight:600" onchange="renderCal()"></select>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <button class="btn-ed btn-sm" onclick="chMonth(-1)">◀ ΠΡΟΗΓ.</button>
-            <strong id="calLbl" style="min-width:140px;text-align:center"></strong>
-            <button class="btn-ed btn-sm" onclick="chMonth(1)">ΕΠΟΜ. ▶</button>
-          </div>
-        </div>
-        <div id="calInfo" class="b-bar"></div>
-        <div class="cal-grid" id="calGrid"></div>
+document.getElementById('globalChatForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = document.getElementById('globalChatInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const msgId = Date.now();
+  await db.collection('global_chat').doc(String(msgId)).set({
+    id: msgId, uName: curUser.username, sender: curUser.fullName,
+    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης', time: nowStamp(), text: txt
+  });
+  inp.value = '';
+});
+
+/* --- ΣΥΖΗΤΗΣΗ ΕΞΕΛΙΞΗΣ --- */
+function openBkThread(bkId) {
+  const bk = bookings.find(b => b.id === bkId);
+  if (!bk) return;
+  activeThreadBkId = bkId;
+  document.getElementById('bkThreadTitle').textContent = 'ΕΞΕΛΙΞΗ: ' + bk.applicant;
+  document.getElementById('bkThreadSummary').innerHTML =
+    `<strong>Κτήριο:</strong> ${bNameById(bk.buildingId)} | <strong>Ημ/νία:</strong> ${bk.date.split('-').reverse().join('/')} (${formatTimeGR(bk.startTime)} - ${formatTimeGR(bk.endTime)}) | <strong>Κατάσταση:</strong> ${bk.status}`;
+  renderBkThreadMessages();
+  document.getElementById('bkThreadModal').style.display = 'flex';
+}
+
+function closeBkThread() {
+  activeThreadBkId = null;
+  document.getElementById('bkThreadModal').style.display = 'none';
+}
+
+function renderBkThreadMessages() {
+  const bk = bookings.find(b => b.id === activeThreadBkId);
+  const listEl = document.getElementById('bkThreadList');
+  if (!bk || !bk.comments || !bk.comments.length) {
+    listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 0;font-size:.83rem;">Δεν υπάρχουν ακόμα ενημερώσεις εξέλιξης.</div>';
+    return;
+  }
+  listEl.innerHTML = bk.comments.map(c => {
+    const mine = c.uName === curUser.username;
+    return `
+      <div class="msg-item ${mine ? 'mine' : ''}">
+        <div class="msg-meta"><strong>${c.sender} (${c.role})</strong><span>${c.time}</span></div>
+        <div class="msg-text">${c.text}</div>
       </div>
-    </section>
+    `;
+  }).join('');
+  listEl.scrollTop = listEl.scrollHeight;
+}
 
-    <!-- ΓΕΝΙΚΟ CHAT ΜΕΤΑΞΥ ΜΕΛΩΝ -->
-    <section id="tChat" class="tab-sec">
-      <div class="grid-2">
-        <div class="card">
-          <h2>ΜΕΛΗ & ΥΠΗΡΕΣΙΕΣ ΠΛΑΤΦΟΡΜΑΣ</h2>
-          <p style="font-size:.82rem;color:var(--mut);margin-top:0">Ενεργοί λογαριασμοί τμημάτων και διαχειριστών που συμμετέχουν στη συνομιλία:</p>
-          <div id="chatMembersList" style="display:flex;flex-direction:column;gap:8px;"></div>
-        </div>
+document.getElementById('bkThreadForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!activeThreadBkId) return;
+  const bk = bookings.find(b => b.id === activeThreadBkId);
+  if (!bk) return;
+  const inp = document.getElementById('bkThreadInput');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  const updatedComments = Array.isArray(bk.comments) ? [...bk.comments] : [];
+  updatedComments.push({
+    id: Date.now(), uName: curUser.username, sender: curUser.fullName,
+    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης', time: nowStamp(), text: txt
+  });
+  await db.collection('bookings').doc(String(bk.id)).update({ comments: updatedComments });
+  inp.value = '';
+});
 
-        <div class="card">
-          <h2>ΓΕΝΙΚΗ ΣΥΖΗΤΗΣΗ & ΣΥΝΤΟΝΙΣΜΟΣ ΤΜΗΜΑΤΩΝ</h2>
-          <div id="globalChatBox" class="chat-box"></div>
-          <form id="globalChatForm" class="chat-form">
-            <input type="text" id="globalChatInput" placeholder="Γράψτε μήνυμα προς τα μέλη..." required />
-            <button type="submit" class="btn-p">ΑΠΟΣΤΟΛΗ</button>
-          </form>
-        </div>
-      </div>
-    </section>
+/* --- ΠΡΟΦΙΛ --- */
+function renderProfile() {
+  if (!curUser) return;
+  document.getElementById('prUser').value = curUser.username;
+  document.getElementById('prRole').value = curUser.role;
+  document.getElementById('prName').value = curUser.fullName || '';
+  document.getElementById('prDept').value = curUser.department || '';
+  document.getElementById('prMail').value = curUser.email || '';
+  document.getElementById('prTel').value = curUser.phone || '';
+  const mine = bookings.filter(b => b.uName === curUser.username);
+  document.getElementById('myTot').textContent = mine.length;
+  document.getElementById('myApp').textContent = mine.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
+  document.getElementById('myPen').textContent = mine.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
+}
 
-    <!-- ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ -->
-    <section id="tBld" class="tab-sec">
-      <div class="grid-2">
-        <div class="card">
-          <h2 id="bldFormTitle">ΠΡΟΣΘΗΚΗ ΚΤΗΡΙΟΥ</h2>
-          <div id="bldOk" class="al al-ok"></div>
-          <form id="bldForm">
-            <input type="hidden" id="edBldId" />
-            <div class="fg"><label>ΟΝΟΜΑΣΙΑ *</label><input type="text" id="bName" required /></div>
-            <div class="r2 fg">
-              <div><label>ΕΝΟΤΗΤΑ *</label><select id="bArea"><option value="ΔΑΦΝΗ">ΔΑΦΝΗ</option><option value="ΥΜΗΤΤΟΣ">ΥΜΗΤΤΟΣ</option></select></div>
-              <div><label>ΧΩΡΗΤΙΚΟΤΗΤΑ</label><input type="number" id="bCap" /></div>
-            </div>
-            <div class="fg"><label>ΟΔΟΣ & ΑΡΙΘΜΟΣ *</label><input type="text" id="bAddr" placeholder="π.χ. Ελ. Βενιζέλου 12, Δάφνη" required /></div>
-            <div class="fg"><label>ΑΡΜΟΔΙΟ ΤΜΗΜΑ</label>
-              <select id="bDept">
-                <option value="Τμήμα Πολιτισμού">Τμήμα Πολιτισμού</option>
-                <option value="Τμήμα Αθλητισμού">Τμήμα Αθλητισμού</option>
-                <option value="Τμήμα Παιδείας">Τμήμα Παιδείας</option>
-                <option value="Διοικητικές Υπηρεσίες">Διοικητικές Υπηρεσίες</option>
-              </select>
-            </div>
-            <div class="fg"><label>ΕΞΟΠΛΙΣΜΟΣ</label><input type="text" id="bEq" /></div>
-            <div class="fg"><label>ΚΑΤΑΣΤΑΣΗ</label><select id="bAct"><option value="ΕΝΕΡΓΟ">ΕΝΕΡΓΟ</option><option value="ΑΝΕΝΕΡΓΟ">ΑΝΕΝΕΡΓΟ</option></select></div>
-            <button type="submit" class="btn-p" id="saveBldBtn">ΑΠΟΘΗΚΕΥΣΗ</button>
-            <button type="button" id="canBldBtn" style="display:none;width:100%;margin-top:6px;background:#e2e8f0" onclick="resetBldForm()">ΑΚΥΡΩΣΗ</button>
-          </form>
-        </div>
-        <div class="card">
-          <h2>ΚΑΤΑΛΟΓΟΣ ΚΤΗΡΙΩΝ</h2>
-          <div style="overflow-x:auto;">
-            <table><thead><tr><th>ΚΤΗΡΙΟ</th><th>ΔΙΕΥΘΥΝΣΗ</th><th>ΧΩΡΗΤ.</th><th>ΤΜΗΜΑ</th><th>ΚΑΤΑΣΤΑΣΗ</th><th>ΕΝΕΡΓΕΙΕΣ</th></tr></thead><tbody id="bldTbl"></tbody></table>
-          </div>
-        </div>
-      </div>
-    </section>
+document.getElementById('profForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const updates = {
+    fullName: document.getElementById('prName').value.trim(),
+    department: document.getElementById('prDept').value.trim(),
+    email: document.getElementById('prMail').value.trim(),
+    phone: document.getElementById('prTel').value.trim()
+  };
+  await db.collection('users').doc(curUser.username).update(updates);
+  curUser = { ...curUser, ...updates };
+  sessionStorage.setItem(K_S, JSON.stringify(curUser));
+  setSyncStatus(cloudConnected);
+  const ok = document.getElementById('prOk'); ok.textContent = 'Το προφίλ ενημερώθηκε.'; ok.style.display = 'block';
+  setTimeout(() => ok.style.display = 'none', 3000);
+});
 
-    <!-- ΠΡΟΦΙΛ -->
-    <section id="tProf" class="tab-sec">
-      <div class="grid-2">
-        <div class="card">
-          <h2>ΣΤΟΙΧΕΙΑ ΠΡΟΦΙΛ</h2>
-          <div id="prOk" class="al al-ok"></div>
-          <form id="profForm">
-            <div class="fg"><label>USERNAME</label><input type="text" id="prUser" readonly /></div>
-            <div class="fg"><label>ΡΟΛΟΣ</label><input type="text" id="prRole" readonly /></div>
-            <div class="fg"><label>ΟΝΟΜΑΤΕΠΩΝΥΜΟ / ΥΠΗΡΕΣΙΑ *</label><input type="text" id="prName" required /></div>
-            <div class="fg"><label>ΤΜΗΜΑ</label><input type="text" id="prDept" /></div>
-            <div class="r2 fg">
-              <div><label>EMAIL</label><input type="email" id="prMail" /></div>
-              <div><label>ΤΗΛΕΦΩΝΟ</label><input type="text" id="prTel" /></div>
-            </div>
-            <button type="submit" class="btn-p">ΑΠΟΘΗΚΕΥΣΗ ΠΡΟΦΙΛ</button>
-          </form>
-        </div>
-        <div>
-          <div class="card">
-            <h2>ΑΛΛΑΓΗ ΚΩΔΙΚΟΥ ΠΡΟΣΒΑΣΗΣ</h2>
-            <div id="pwErr" class="al al-err"></div>
-            <div id="pwOk" class="al al-ok"></div>
-            <form id="passForm">
-              <div class="fg"><label>ΤΡΕΧΩΝ ΚΩΔΙΚΟΣ *</label><input type="password" id="oldPw" required /></div>
-              <div class="r2 fg">
-                <div><label>ΝΕΟΣ ΚΩΔΙΚΟΣ *</label><input type="password" id="newPw" minlength="4" required /></div>
-                <div><label>ΕΠΙΒΕΒΑΙΩΣΗ *</label><input type="password" id="cnfPw" minlength="4" required /></div>
-              </div>
-              <button type="submit" class="btn-p">ΑΛΛΑΓΗ ΚΩΔΙΚΟΥ</button>
-            </form>
-          </div>
-          <div class="card">
-            <h2>ΤΑ ΑΙΤΗΜΑΤΑ ΜΟΥ</h2>
-            <div class="stats">
-              <div class="sbox"><strong id="myTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
-              <div class="sbox"><strong id="myApp" style="color:var(--ok)">0</strong><span>ΕΓΚΕΚΡΙΜΕΝΑ</span></div>
-              <div class="sbox"><strong id="myPen" style="color:var(--warn)">0</strong><span>ΕΚΚΡΕΜΗ</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+document.getElementById('passForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const o = document.getElementById('oldPw').value, n = document.getElementById('newPw').value, c = document.getElementById('cnfPw').value;
+  const err = document.getElementById('pwErr'), ok = document.getElementById('pwOk');
+  err.style.display = ok.style.display = 'none';
+  if (o !== curUser.password) { err.textContent = 'Λάθος τρέχων κωδικός.'; err.style.display = 'block'; return; }
+  if (n !== c) { err.textContent = 'Οι νέοι κωδικοί δεν ταιριάζουν.'; err.style.display = 'block'; return; }
+  await db.collection('users').doc(curUser.username).update({ password: n });
+  curUser.password = n;
+  sessionStorage.setItem(K_S, JSON.stringify(curUser));
+  e.target.reset();
+  ok.textContent = 'Ο κωδικός άλλαξε επιτυχώς!'; ok.style.display = 'block';
+});
 
-    <!-- ΧΡΗΣΤΕΣ -->
-    <section id="tUsr" class="tab-sec">
-      <div class="grid-2">
-        <div class="card">
-          <h2>ΝΕΟΣ ΧΡΗΣΤΗΣ</h2>
-          <div id="uOk" class="al al-ok"></div>
-          <form id="usrForm">
-            <div class="fg"><label>ΟΝΟΜΑΤΕΠΩΝΥΜΟ / ΤΜΗΜΑ *</label><input type="text" id="nuName" required /></div>
-            <div class="fg"><label>USERNAME *</label><input type="text" id="nuUser" required /></div>
-            <div class="fg"><label>ΚΩΔΙΚΟΣ *</label><input type="text" id="nuPass" required /></div>
-            <div class="fg"><label>ΡΟΛΟΣ *</label><select id="nuRole"><option value="Χρήστης">Χρήστης (Αιτήματα)</option><option value="Διαχειριστής">Διαχειριστής (Εγκρίσεις)</option></select></div>
-            <button type="submit" class="btn-p">ΔΗΜΙΟΥΡΓΙΑ</button>
-          </form>
-        </div>
-        <div class="card">
-          <h2>ΕΓΓΕΓΡΑΜΜΕΝΟΙ ΧΡΗΣΤΕΣ</h2>
-          <table><thead><tr><th>ΟΝΟΜΑ</th><th>USERNAME</th><th>ΡΟΛΟΣ</th><th>ΕΝΕΡΓΕΙΕΣ</th></tr></thead><tbody id="usrTbl"></tbody></table>
-        </div>
-      </div>
-    </section>
-  </div>
-</div>
+/* --- ΧΡΗΣΤΕΣ --- */
+document.getElementById('usrForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const un = document.getElementById('nuUser').value.trim().toLowerCase();
+  if (users.some(u => u.username.toLowerCase() === un)) return alert('Το username υπάρχει ήδη.');
+  await db.collection('users').doc(un).set({
+    fullName: document.getElementById('nuName').value.trim(), username: un,
+    password: document.getElementById('nuPass').value.trim(), role: document.getElementById('nuRole').value,
+    department: '', email: '', phone: ''
+  });
+  e.target.reset();
+  const ok = document.getElementById('uOk'); ok.textContent = 'Ο χρήστης δημιουργήθηκε.'; ok.style.display = 'block';
+});
 
-<!-- MODAL ΣΥΖΗΤΗΣΗΣ & ΕΝΗΜΕΡΩΣΗΣ ΕΞΕΛΙΞΗΣ ΠΑΡΑΧΩΡΗΣΗΣ -->
-<div id="bkThreadModal" class="modal-bg" onclick="if(event.target===this) closeBkThread()">
-  <div class="modal-box">
-    <div class="modal-head">
-      <h3 id="bkThreadTitle">ΕΞΕΛΙΞΗ & ΣΥΖΗΤΗΣΗ ΠΑΡΑΧΩΡΗΣΗΣ</h3>
-      <button type="button" onclick="closeBkThread()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
-    </div>
-    <div id="bkThreadSummary" style="padding:10px 16px;background:#e0f2fe;font-size:.8rem;color:#0c4a6e;border-bottom:1px solid #bae6fd;"></div>
-    <div class="modal-body" id="bkThreadList" style="display:flex;flex-direction:column;gap:9px;"></div>
-    <div class="modal-foot">
-      <form id="bkThreadForm" class="chat-form">
-        <input type="text" id="bkThreadInput" placeholder="Προσθήκη ενημέρωσης ή σχολίου εξέλιξης..." required />
-        <button type="submit" class="btn-p">ΚΑΤΑΧΩΡΗΣΗ</button>
-      </form>
-    </div>
-  </div>
-</div>
+async function delUser(un) {
+  if (un === 'admin' || !confirm('Διαγραφή χρήστη;')) return;
+  await db.collection('users').doc(un).delete();
+}
 
-<!-- ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ ΕΚΔΗΛΩΣΗΣ -->
-<div id="eventTooltip"></div>
+function renderUsers() {
+  document.getElementById('usrTbl').innerHTML = users.map(u => `<tr><td><b>${u.fullName}</b></td><td>${u.username}</td><td>${u.role}</td><td>${u.username !== 'admin' ? `<button class="btn-del btn-sm" onclick="delUser('${u.username}')">Διαγραφή</button>` : '-'}</td></tr>`).join('');
+}
 
-<script src="app.js"></script>
-</body>
-</html>
+/* --- ΚΤΗΡΙΑ --- */
+function syncSelects() {
+  const act = buildings.filter(b => b.status === 'ΕΝΕΡΓΟ');
+  document.getElementById('bkBld').innerHTML = '<option value="">-- Επιλογή Κτηρίου --</option>' + act.map(b => `<option value="${b.id}">${b.name} (${b.area})</option>`).join('');
+  document.getElementById('fltBld').innerHTML = '<option value="">Όλα τα κτήρια</option>' + buildings.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  const calSel = document.getElementById('calBld'), prev = calSel.value;
+  calSel.innerHTML = buildings.map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  if (prev && buildings.some(b => b.id === prev)) calSel.value = prev;
+}
+
+document.getElementById('bldForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const id = document.getElementById('edBldId').value || 'b_' + Date.now();
+  const obj = {
+    id: id, name: document.getElementById('bName').value.trim(), area: document.getElementById('bArea').value,
+    address: document.getElementById('bAddr').value.trim(), capacity: document.getElementById('bCap').value || '-',
+    department: document.getElementById('bDept').value, equipment: document.getElementById('bEq').value.trim() || '-', status: document.getElementById('bAct').value
+  };
+  await db.collection('buildings').doc(id).set(obj);
+  resetBldForm();
+  const ok = document.getElementById('bldOk'); ok.textContent = 'Αποθηκεύτηκε στη βάση!'; ok.style.display = 'block';
+  setTimeout(() => ok.style.display = 'none', 3000);
+});
+
+function editBld(id) {
+  const b = buildings.find(x => x.id === id); if (!b) return;
+  document.getElementById('edBldId').value = b.id; document.getElementById('bName').value = b.name; document.getElementById('bArea').value = b.area;
+  document.getElementById('bAddr').value = b.address; document.getElementById('bCap').value = b.capacity === '-' ? '' : b.capacity;
+  document.getElementById('bDept').value = b.department; document.getElementById('bEq').value = b.equipment === '-' ? '' : b.equipment; document.getElementById('bAct').value = b.status;
+  document.getElementById('bldFormTitle').textContent = 'ΕΠΕΞΕΡΓΑΣΙΑ ΚΤΗΡΙΟΥ'; document.getElementById('canBldBtn').style.display = 'block';
+}
+
+async function delBld(id) {
+  if (!isAdm()) return;
+  const b = buildings.find(x => x.id === id);
+  if (!b || !confirm(`Οριστική διαγραφή του κτηρίου "${b.name}";`)) return;
+  await db.collection('buildings').doc(id).delete();
+  if (document.getElementById('edBldId').value === id) resetBldForm();
+}
+
+function resetBldForm() {
+  document.getElementById('bldForm').reset(); document.getElementById('edBldId').value = '';
+  document.getElementById('bldFormTitle').textContent = 'ΠΡΟΣΘΗΚΗ ΚΤΗΡΙΟΥ'; document.getElementById('canBldBtn').style.display = 'none';
+}
+
+function renderBuildings() {
+  document.getElementById('bldTbl').innerHTML = buildings.length ? buildings.map(b => `
+    <tr>
+      <td><b>${b.name}</b></td><td>${b.address}</td><td>${b.capacity}</td><td>${b.department}</td>
+      <td><span class="badge ${b.status === 'ΕΝΕΡΓΟ' ? 'st-ok' : 'st-no'}">${b.status}</span></td>
+      <td style="white-space:nowrap;">
+        <button class="btn-ed btn-sm" onclick="editBld('${b.id}')">Επεξ.</button>
+        <button class="btn-ac btn-sm" onclick="openCal('${b.id}')">Ημερολ.</button>
+        <button class="btn-del btn-sm" onclick="delBld('${b.id}')">Διαγρ.</button>
+      </td>
+    </tr>
+  `).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρημένα κτήρια.</td></tr>';
+}
+
+function openCal(id) {
+  document.getElementById('calBld').value = id;
+  goTab('tCal', document.querySelectorAll('.tab-btn')[1]);
+}
+
+const bNameById = id => (buildings.find(b => b.id === id) || { name: 'Διαγραμμένο Κτήριο' }).name;
+
+/* --- ΑΙΤΗΜΑΤΑ & ΕΓΚΡΙΣΕΙΣ (ΜΕΜΟΝΩΜΕΝΑ & ΕΤΗΣΙΑ) --- */
+document.getElementById('bookForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = document.getElementById('bErr'), ok = document.getElementById('bOk');
+  err.style.display = ok.style.display = 'none';
+
+  const s = document.getElementById('bkStart').value;
+  const en = document.getElementById('bkEnd').value;
+  if (s >= en) {
+    err.textContent = 'Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.';
+    err.style.display = 'block';
+    return;
+  }
+
+  const recType = document.getElementById('bkRecType').value;
+  const startDate = document.getElementById('bkDate').value;
+  const endDate = document.getElementById('bkEndDate').value;
+
+  let targetDates = [startDate];
+  let seriesId = null;
+
+  if (recType === 'yearly') {
+    if (!endDate || endDate < startDate) {
+      err.textContent = 'Η ημερομηνία λήξης (ΕΩΣ) πρέπει να είναι μεταγενέστερη της έναρξης.';
+      err.style.display = 'block';
+      return;
+    }
+    targetDates = getWeeklyDates(startDate, endDate);
+    if (targetDates.length > 60) {
+      err.textContent = 'Το μέγιστο διάστημα ετήσιας σειράς είναι 60 εβδομάδες.';
+      err.style.display = 'block';
+      return;
+    }
+    seriesId = 'yr_' + Date.now();
+  }
+
+  const bldId = document.getElementById('bkBld').value;
+  const st = isAdm() ? document.getElementById('bkStat').value : 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ';
+
+  if (st !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ') {
+    const conflictDate = targetDates.find(dt =>
+      bookings.some(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === bldId && b.date === dt && s < b.endTime && en > b.startTime)
+    );
+    if (conflictDate) {
+      err.textContent = `Υπάρχει ήδη εγκεκριμένη παραχώρηση στις ${conflictDate.split('-').reverse().join('/')} αυτές τις ώρες!`;
+      err.style.display = 'block';
+      return;
+    }
+  }
+
+  const baseId = Date.now();
+  const batch = db.batch();
+  const applicant = document.getElementById('bkApp').value.trim();
+  const purpose = document.getElementById('bkPurp').value.trim();
+  const protocol = document.getElementById('bkProt').value.trim() || '-';
+  const notes = document.getElementById('bkNote').value.trim();
+
+  targetDates.forEach((dt, idx) => {
+    const newId = baseId + idx;
+    const item = {
+      id: newId,
+      seriesId: seriesId,
+      buildingId: bldId,
+      applicant: applicant,
+      purpose: purpose,
+      date: dt,
+      startTime: s,
+      endTime: en,
+      protocol: protocol,
+      status: st,
+      notes: notes,
+      createdBy: curUser.fullName,
+      uName: curUser.username,
+      comments: []
+    };
+    batch.set(db.collection('bookings').doc(String(newId)), item);
+  });
+
+  await batch.commit();
+  e.target.reset();
+  toggleRecurrence();
+
+  if (targetDates.length > 1) {
+    ok.textContent = isAdm()
+      ? `Καταχωρήθηκαν ${targetDates.length} εβδομαδιαίες παραχωρήσεις για όλη τη χρονιά!`
+      : `Υποβλήθηκαν ${targetDates.length} εβδομαδιαία αιτήματα προς έγκριση.`;
+  } else {
+    ok.textContent = isAdm() ? 'Καταχωρήθηκε και συγχρονίστηκε!' : 'Το αίτημά σας στάλθηκε προς έγκριση.';
+  }
+  ok.style.display = 'block';
+});
+
+async function setBkStat(id, st) {
+  if (!isAdm()) return;
+  const it = bookings.find(b => b.id === id); if (!it) return;
+
+  let targets = [it];
+  if (it.seriesId) {
+    const allInSeries = bookings.filter(b => b.seriesId === it.seriesId);
+    if (allInSeries.length > 1 && confirm(`Αυτή η καταχώρηση ανήκει σε ετήσια σειρά (${allInSeries.length} ημερομηνίες).\n\nΠατήστε OK για να αλλάξει κατάσταση σε ΟΛΗ ΤΗ ΣΕΙΡΑ, ή Άκυρο μόνο για τη συγκεκριμένη ημερομηνία.`)) {
+      targets = allInSeries;
+    }
+  }
+
+  if (st === 'ΕΓΚΕΚΡΙΜΕΝΗ') {
+    const conflict = targets.find(t =>
+      bookings.some(b => b.id !== t.id && b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === t.buildingId && b.date === t.date && t.startTime < b.endTime && t.endTime > b.startTime)
+    );
+    if (conflict) {
+      return alert(`Υπάρχει ήδη εγκεκριμένη παραχώρηση στις ${conflict.date.split('-').reverse().join('/')} την ίδια ώρα!`);
+    }
+  }
+
+  const batch = db.batch();
+  targets.forEach(t => {
+    const updatedComments = Array.isArray(t.comments) ? [...t.comments] : [];
+    updatedComments.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      uName: curUser.username,
+      sender: curUser.fullName,
+      role: 'Διαχειριστής',
+      time: nowStamp(),
+      text: 'Η κατάσταση άλλαξε σε: ' + st
+    });
+    batch.update(db.collection('bookings').doc(String(t.id)), { status: st, comments: updatedComments });
+  });
+  await batch.commit();
+}
+
+async function delBk(id) {
+  const it = bookings.find(b => b.id === id);
+  if (!it) return;
+
+  if (it.seriesId) {
+    const allInSeries = bookings.filter(b => b.seriesId === it.seriesId);
+    if (allInSeries.length > 1) {
+      if (confirm(`Αυτή η καταχώρηση είναι ετήσια (${allInSeries.length} ημερομηνίες).\n\nΠατήστε OK για ΔΙΑΓΡΑΦΗ ΟΛΗΣ ΤΗΣ ΕΤΗΣΙΑΣ ΣΕΙΡΑΣ, ή Άκυρο για να διαγράψετε μόνο αυτή την ημερομηνία.`)) {
+        const batch = db.batch();
+        allInSeries.forEach(t => batch.delete(db.collection('bookings').doc(String(t.id))));
+        await batch.commit();
+        return;
+      }
+    }
+  }
+
+  if (!confirm('Διαγραφή της συγκεκριμένης καταχώρησης;')) return;
+  await db.collection('bookings').doc(String(id)).delete();
+}
+
+function renderBookings() {
+  document.getElementById('stTot').textContent = bookings.length;
+  document.getElementById('stPen').textContent = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
+  document.getElementById('stApp').textContent = bookings.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
+  document.getElementById('stRej').textContent = bookings.filter(b => b.status === 'ΑΠΟΡΡΙΦΘΕΙΣΑ').length;
+
+  const q = document.getElementById('srchIn').value.toLowerCase(), fb = document.getElementById('fltBld').value, fs = document.getElementById('fltSt').value;
+  const list = bookings.filter(b => (!fb || b.buildingId === fb) && (!fs || b.status === fs) && (!q || b.applicant.toLowerCase().includes(q) || b.purpose.toLowerCase().includes(q)));
+  document.getElementById('bkTbl').innerHTML = list.length ? list.map(b => {
+    const cls = b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? 'st-ok' : b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? 'st-p' : 'st-no';
+    const yrTag = b.seriesId ? '<span class="tag-yr" title="Ετήσια εβδομαδιαία παραχώρηση">ΕΤΗΣΙΑ</span>' : '';
+    const cCount = Array.isArray(b.comments) ? b.comments.length : 0;
+    const chatBtn = `<button class="btn-chat btn-sm" onclick="openBkThread(${b.id})">Συζήτηση (${cCount})</button> `;
+    let act = isAdm()
+      ? `${chatBtn}${b.status !== 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `<button class="btn-ok btn-sm" onclick="setBkStat(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔</button> ` : ''}${b.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' ? `<button class="btn-del btn-sm" onclick="setBkStat(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖</button> ` : ''}<button class="btn-del btn-sm" onclick="delBk(${b.id})">Διαγρ.</button>`
+      : `${chatBtn}${b.uName === curUser.username && b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? `<button class="btn-del btn-sm" onclick="delBk(${b.id})">Ακύρωση</button>` : ''}`;
+    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b>${yrTag}<br><small>${formatTimeGR(b.startTime)} - ${formatTimeGR(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small></td><td><span class="badge ${cls}">${b.status}</span></td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
+  }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
+}
+
+/* --- ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ --- */
+function chMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCal(); }
+
+function showTooltip(e, id) {
+  const ev = bookings.find(b => b.id === id);
+  if (!ev) return;
+  const tt = document.getElementById('eventTooltip');
+  const stColor = ev.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? '#15803d' : '#b45309';
+  const lastComment = (Array.isArray(ev.comments) && ev.comments.length) ? ev.comments[ev.comments.length - 1] : null;
+
+  tt.innerHTML = `
+    <div class="tt-title">${ev.applicant} ${ev.seriesId ? '<span class="tag-yr">ΕΤΗΣΙΑ</span>' : ''}</div>
+    <div class="tt-row"><strong>ΕΚΔΗΛΩΣΗ:</strong> ${ev.purpose}</div>
+    <div class="tt-row"><strong>ΩΡΑΡΙΟ:</strong> ${formatTimeGR(ev.startTime)} - ${formatTimeGR(ev.endTime)}</div>
+    <div class="tt-row"><strong>ΚΑΤΑΣΤΑΣΗ:</strong> <span style="color:${stColor};font-weight:700">${ev.status}</span></div>
+    <div class="tt-row"><strong>ΠΡΩΤΟΚΟΛΛΟ:</strong> ${ev.protocol || '-'}</div>
+    ${ev.notes ? `<div class="tt-row"><strong>ΣΗΜΕΙΩΣΕΙΣ:</strong> ${ev.notes}</div>` : ''}
+    ${lastComment ? `<div class="tt-row" style="background:#f8fafc;padding:4px 6px;border-radius:4px;margin-top:5px;"><strong>ΤΕΛΕΥΤΑΙΑ ΕΞΕΛΙΞΗ:</strong> ${lastComment.text} <em>(${lastComment.sender})</em></div>` : ''}
+    <div class="tt-row" style="margin-top:5px;padding-top:4px;border-top:1px solid #e2e8f0;font-size:.73rem;color:#64748b">Καταχώρηση: ${ev.createdBy || '-'}</div>
+  `;
+  tt.style.display = 'block';
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const tt = document.getElementById('eventTooltip');
+  if (tt.style.display !== 'block') return;
+  const rect = tt.getBoundingClientRect();
+  let left = e.clientX - 24;
+  let top = e.clientY - rect.height - 14;
+  if (left + rect.width > window.innerWidth - 12) left = window.innerWidth - rect.width - 12;
+  if (left < 12) left = 12;
+  if (top < 12) top = e.clientY + 18;
+  tt.style.left = left + 'px';
+  tt.style.top = top + 'px';
+}
+
+function hideTooltip() {
+  document.getElementById('eventTooltip').style.display = 'none';
+}
+
+function renderCal() {
+  const bid = document.getElementById('calBld').value, b = buildings.find(x => x.id === bid);
+  if (b) {
+    document.getElementById('calInfo').innerHTML = `<div><strong>ΕΝΟΤΗΤΑ</strong>${b.area}</div><div><strong>ΔΙΕΥΘΥΝΣΗ</strong>${b.address}</div><div><strong>ΧΩΡΗΤΙΚΟΤΗΤΑ</strong>${b.capacity}</div><div><strong>ΤΜΗΜΑ</strong>${b.department}</div><div><strong>ΕΞΟΠΛΙΣΜΟΣ</strong>${b.equipment}</div>`;
+  } else {
+    document.getElementById('calInfo').innerHTML = '<div>Δεν υπάρχει επιλεγμένο κτήριο.</div>';
+  }
+  const y = calDate.getFullYear(), m = calDate.getMonth(), mn = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+  document.getElementById('calLbl').textContent = mn[m] + ' ' + y;
+  const fd = new Date(y, m, 1).getDay(), off = fd === 0 ? 6 : fd - 1, dim = new Date(y, m + 1, 0).getDate(), tod = new Date().toISOString().slice(0, 10);
+  let h = ['ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ','ΚΥΡ'].map(d => `<div class="cal-dn">${d}</div>`).join('') + '<div class="cal-c emp"></div>'.repeat(off);
+  for (let d = 1; d <= dim; d++) {
+    const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const evs = bookings.filter(x => x.buildingId === bid && x.date === ds && x.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ').map(ev =>
+      `<div class="cal-ev ${ev.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? 'pend' : ''}" onmouseenter="showTooltip(event, ${ev.id})" onmousemove="moveTooltip(event)" onmouseleave="hideTooltip()">${formatTimeGR(ev.startTime)} ${ev.applicant}</div>`
+    ).join('');
+    h += `<div class="cal-c ${ds === tod ? 'tod' : ''}"><b>${d}</b>${evs}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML = h;
+}
+
+function exportCSV() {
+  if (!bookings.length) return alert('Δεν υπάρχουν δεδομένα.');
+  const rows = [['Ημερομηνία','Έναρξη','Λήξη','Κτήριο','Φορέας','Σκοπός','Διάρκεια','Κατάσταση'].join(';'), ...bookings.map(b => [b.date, formatTimeGR(b.startTime), formatTimeGR(b.endTime), bNameById(b.buildingId), b.applicant, b.purpose, b.seriesId ? 'ΕΤΗΣΙΑ' : 'ΜΕΜΟΝΩΜΕΝΗ', b.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = 'parachoriseis.csv'; a.click();
+}
+
+if (curUser && curUser.username) startApp();
