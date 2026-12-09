@@ -116,6 +116,57 @@ function initFirebaseSync() {
 
 initFirebaseSync();
 
+/* --- ΕΠΙΛΟΓΗ ΜΕΜΟΝΩΜΕΝΗΣ Ή ΕΤΗΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ --- */
+function toggleRecurrence() {
+  const type = document.getElementById('bkRecType').value;
+  const endWrap = document.getElementById('endDateWrap');
+  const endInp = document.getElementById('bkEndDate');
+  const lblStart = document.getElementById('lblStartDate');
+
+  if (type === 'yearly') {
+    lblStart.textContent = 'ΑΠΟ ΗΜΕΡΟΜΗΝΙΑ *';
+    endWrap.style.display = 'block';
+    endInp.required = true;
+    syncEndDateDefault();
+  } else {
+    lblStart.textContent = 'ΗΜΕΡΟΜΗΝΙΑ *';
+    endWrap.style.display = 'none';
+    endInp.required = false;
+    endInp.value = '';
+  }
+}
+
+function syncEndDateDefault() {
+  const type = document.getElementById('bkRecType').value;
+  const startVal = document.getElementById('bkDate').value;
+  const endInp = document.getElementById('bkEndDate');
+  if (type === 'yearly' && startVal && !endInp.value) {
+    const [y, m, d] = startVal.split('-').map(Number);
+    const nextYear = new Date(y + 1, m - 1, d);
+    const yyyy = nextYear.getFullYear();
+    const mm = String(nextYear.getMonth() + 1).padStart(2, '0');
+    const dd = String(nextYear.getDate()).padStart(2, '0');
+    endInp.value = `${yyyy}-${mm}-${dd}`;
+  }
+}
+
+function getWeeklyDates(startStr, endStr) {
+  const dates = [];
+  const [sy, sm, sd] = startStr.split('-').map(Number);
+  const [ey, em, ed] = endStr.split('-').map(Number);
+  let cur = new Date(sy, sm - 1, sd);
+  const end = new Date(ey, em - 1, ed);
+
+  while (cur <= end) {
+    const yyyy = cur.getFullYear();
+    const mm = String(cur.getMonth() + 1).padStart(2, '0');
+    const dd = String(cur.getDate()).padStart(2, '0');
+    dates.push(`${yyyy}-${mm}-${dd}`);
+    cur.setDate(cur.getDate() + 7);
+  }
+  return dates;
+}
+
 /* --- ΩΡΕΣ ΕΛΛΑΔΑΣ (Π.Μ. / Μ.Μ.) --- */
 function formatTimeGR(t24) {
   if (!t24 || !t24.includes(':')) return t24 || '';
@@ -446,45 +497,152 @@ function openCal(id) {
 
 const bNameById = id => (buildings.find(b => b.id === id) || { name: 'Διαγραμμένο Κτήριο' }).name;
 
-/* --- ΑΙΤΗΜΑΤΑ & ΕΓΚΡΙΣΕΙΣ --- */
+/* --- ΑΙΤΗΜΑΤΑ & ΕΓΚΡΙΣΕΙΣ (ΜΕΜΟΝΩΜΕΝΑ & ΕΤΗΣΙΑ) --- */
 document.getElementById('bookForm').addEventListener('submit', async e => {
   e.preventDefault();
   const err = document.getElementById('bErr'), ok = document.getElementById('bOk');
   err.style.display = ok.style.display = 'none';
-  const s = document.getElementById('bkStart').value, en = document.getElementById('bkEnd').value;
-  if (s >= en) { err.textContent = 'Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.'; err.style.display = 'block'; return; }
-  const st = isAdm() ? document.getElementById('bkStat').value : 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ';
-  const newId = Date.now();
-  const item = {
-    id: newId, buildingId: document.getElementById('bkBld').value, applicant: document.getElementById('bkApp').value.trim(),
-    purpose: document.getElementById('bkPurp').value.trim(), date: document.getElementById('bkDate').value, startTime: s, endTime: en,
-    protocol: document.getElementById('bkProt').value.trim() || '-', status: st, notes: document.getElementById('bkNote').value.trim(),
-    createdBy: curUser.fullName, uName: curUser.username, comments: []
-  };
-  if (st !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' && bookings.some(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === item.buildingId && b.date === item.date && s < b.endTime && en > b.startTime)) {
-    err.textContent = 'Υπάρχει ήδη εγκεκριμένη παραχώρηση αυτές τις ώρες!'; err.style.display = 'block'; return;
+
+  const s = document.getElementById('bkStart').value;
+  const en = document.getElementById('bkEnd').value;
+  if (s >= en) {
+    err.textContent = 'Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.';
+    err.style.display = 'block';
+    return;
   }
-  await db.collection('bookings').doc(String(newId)).set(item);
+
+  const recType = document.getElementById('bkRecType').value;
+  const startDate = document.getElementById('bkDate').value;
+  const endDate = document.getElementById('bkEndDate').value;
+
+  let targetDates = [startDate];
+  let seriesId = null;
+
+  if (recType === 'yearly') {
+    if (!endDate || endDate < startDate) {
+      err.textContent = 'Η ημερομηνία λήξης (ΕΩΣ) πρέπει να είναι μεταγενέστερη της έναρξης.';
+      err.style.display = 'block';
+      return;
+    }
+    targetDates = getWeeklyDates(startDate, endDate);
+    if (targetDates.length > 60) {
+      err.textContent = 'Το μέγιστο διάστημα ετήσιας σειράς είναι 60 εβδομάδες.';
+      err.style.display = 'block';
+      return;
+    }
+    seriesId = 'yr_' + Date.now();
+  }
+
+  const bldId = document.getElementById('bkBld').value;
+  const st = isAdm() ? document.getElementById('bkStat').value : 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ';
+
+  if (st !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ') {
+    const conflictDate = targetDates.find(dt =>
+      bookings.some(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === bldId && b.date === dt && s < b.endTime && en > b.startTime)
+    );
+    if (conflictDate) {
+      err.textContent = `Υπάρχει ήδη εγκεκριμένη παραχώρηση στις ${conflictDate.split('-').reverse().join('/')} αυτές τις ώρες!`;
+      err.style.display = 'block';
+      return;
+    }
+  }
+
+  const baseId = Date.now();
+  const batch = db.batch();
+  const applicant = document.getElementById('bkApp').value.trim();
+  const purpose = document.getElementById('bkPurp').value.trim();
+  const protocol = document.getElementById('bkProt').value.trim() || '-';
+  const notes = document.getElementById('bkNote').value.trim();
+
+  targetDates.forEach((dt, idx) => {
+    const newId = baseId + idx;
+    const item = {
+      id: newId,
+      seriesId: seriesId,
+      buildingId: bldId,
+      applicant: applicant,
+      purpose: purpose,
+      date: dt,
+      startTime: s,
+      endTime: en,
+      protocol: protocol,
+      status: st,
+      notes: notes,
+      createdBy: curUser.fullName,
+      uName: curUser.username,
+      comments: []
+    };
+    batch.set(db.collection('bookings').doc(String(newId)), item);
+  });
+
+  await batch.commit();
   e.target.reset();
-  ok.textContent = isAdm() ? 'Καταχωρήθηκε και συγχρονίστηκε!' : 'Το αίτημά σας στάλθηκε προς έγκριση.'; ok.style.display = 'block';
+  toggleRecurrence();
+
+  if (targetDates.length > 1) {
+    ok.textContent = isAdm()
+      ? `Καταχωρήθηκαν ${targetDates.length} εβδομαδιαίες παραχωρήσεις για όλη τη χρονιά!`
+      : `Υποβλήθηκαν ${targetDates.length} εβδομαδιαία αιτήματα προς έγκριση.`;
+  } else {
+    ok.textContent = isAdm() ? 'Καταχωρήθηκε και συγχρονίστηκε!' : 'Το αίτημά σας στάλθηκε προς έγκριση.';
+  }
+  ok.style.display = 'block';
 });
 
 async function setBkStat(id, st) {
   if (!isAdm()) return;
   const it = bookings.find(b => b.id === id); if (!it) return;
-  if (st === 'ΕΓΚΕΚΡΙΜΕΝΗ' && bookings.some(b => b.id !== id && b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === it.buildingId && b.date === it.date && it.startTime < b.endTime && it.endTime > b.startTime)) {
-    return alert('Υπάρχει ήδη εγκεκριμένη παραχώρηση την ίδια ώρα!');
+
+  let targets = [it];
+  if (it.seriesId) {
+    const allInSeries = bookings.filter(b => b.seriesId === it.seriesId);
+    if (allInSeries.length > 1 && confirm(`Αυτή η καταχώρηση ανήκει σε ετήσια σειρά (${allInSeries.length} ημερομηνίες).\n\nΠατήστε OK για να αλλάξει κατάσταση σε ΟΛΗ ΤΗ ΣΕΙΡΑ, ή Άκυρο μόνο για τη συγκεκριμένη ημερομηνία.`)) {
+      targets = allInSeries;
+    }
   }
-  const updatedComments = Array.isArray(it.comments) ? [...it.comments] : [];
-  updatedComments.push({
-    id: Date.now(), uName: curUser.username, sender: curUser.fullName, role: 'Διαχειριστής',
-    time: nowStamp(), text: 'Η κατάσταση άλλαξε σε: ' + st
+
+  if (st === 'ΕΓΚΕΚΡΙΜΕΝΗ') {
+    const conflict = targets.find(t =>
+      bookings.some(b => b.id !== t.id && b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' && b.buildingId === t.buildingId && b.date === t.date && t.startTime < b.endTime && t.endTime > b.startTime)
+    );
+    if (conflict) {
+      return alert(`Υπάρχει ήδη εγκεκριμένη παραχώρηση στις ${conflict.date.split('-').reverse().join('/')} την ίδια ώρα!`);
+    }
+  }
+
+  const batch = db.batch();
+  targets.forEach(t => {
+    const updatedComments = Array.isArray(t.comments) ? [...t.comments] : [];
+    updatedComments.push({
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      uName: curUser.username,
+      sender: curUser.fullName,
+      role: 'Διαχειριστής',
+      time: nowStamp(),
+      text: 'Η κατάσταση άλλαξε σε: ' + st
+    });
+    batch.update(db.collection('bookings').doc(String(t.id)), { status: st, comments: updatedComments });
   });
-  await db.collection('bookings').doc(String(id)).update({ status: st, comments: updatedComments });
+  await batch.commit();
 }
 
 async function delBk(id) {
-  if (!confirm('Διαγραφή;')) return;
+  const it = bookings.find(b => b.id === id);
+  if (!it) return;
+
+  if (it.seriesId) {
+    const allInSeries = bookings.filter(b => b.seriesId === it.seriesId);
+    if (allInSeries.length > 1) {
+      if (confirm(`Αυτή η καταχώρηση είναι ετήσια (${allInSeries.length} ημερομηνίες).\n\nΠατήστε OK για ΔΙΑΓΡΑΦΗ ΟΛΗΣ ΤΗΣ ΕΤΗΣΙΑΣ ΣΕΙΡΑΣ, ή Άκυρο για να διαγράψετε μόνο αυτή την ημερομηνία.`)) {
+        const batch = db.batch();
+        allInSeries.forEach(t => batch.delete(db.collection('bookings').doc(String(t.id))));
+        await batch.commit();
+        return;
+      }
+    }
+  }
+
+  if (!confirm('Διαγραφή της συγκεκριμένης καταχώρησης;')) return;
   await db.collection('bookings').doc(String(id)).delete();
 }
 
@@ -498,12 +656,13 @@ function renderBookings() {
   const list = bookings.filter(b => (!fb || b.buildingId === fb) && (!fs || b.status === fs) && (!q || b.applicant.toLowerCase().includes(q) || b.purpose.toLowerCase().includes(q)));
   document.getElementById('bkTbl').innerHTML = list.length ? list.map(b => {
     const cls = b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? 'st-ok' : b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? 'st-p' : 'st-no';
+    const yrTag = b.seriesId ? '<span class="tag-yr" title="Ετήσια εβδομαδιαία παραχώρηση">ΕΤΗΣΙΑ</span>' : '';
     const cCount = Array.isArray(b.comments) ? b.comments.length : 0;
     const chatBtn = `<button class="btn-chat btn-sm" onclick="openBkThread(${b.id})">Συζήτηση (${cCount})</button> `;
     let act = isAdm()
       ? `${chatBtn}${b.status !== 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `<button class="btn-ok btn-sm" onclick="setBkStat(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔</button> ` : ''}${b.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' ? `<button class="btn-del btn-sm" onclick="setBkStat(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖</button> ` : ''}<button class="btn-del btn-sm" onclick="delBk(${b.id})">Διαγρ.</button>`
       : `${chatBtn}${b.uName === curUser.username && b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? `<button class="btn-del btn-sm" onclick="delBk(${b.id})">Ακύρωση</button>` : ''}`;
-    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b><br><small>${formatTimeGR(b.startTime)} - ${formatTimeGR(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small></td><td><span class="badge ${cls}">${b.status}</span></td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
+    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b>${yrTag}<br><small>${formatTimeGR(b.startTime)} - ${formatTimeGR(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small></td><td><span class="badge ${cls}">${b.status}</span></td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 }
 
@@ -518,7 +677,7 @@ function showTooltip(e, id) {
   const lastComment = (Array.isArray(ev.comments) && ev.comments.length) ? ev.comments[ev.comments.length - 1] : null;
 
   tt.innerHTML = `
-    <div class="tt-title">${ev.applicant}</div>
+    <div class="tt-title">${ev.applicant} ${ev.seriesId ? '<span class="tag-yr">ΕΤΗΣΙΑ</span>' : ''}</div>
     <div class="tt-row"><strong>ΕΚΔΗΛΩΣΗ:</strong> ${ev.purpose}</div>
     <div class="tt-row"><strong>ΩΡΑΡΙΟ:</strong> ${formatTimeGR(ev.startTime)} - ${formatTimeGR(ev.endTime)}</div>
     <div class="tt-row"><strong>ΚΑΤΑΣΤΑΣΗ:</strong> <span style="color:${stColor};font-weight:700">${ev.status}</span></div>
@@ -571,7 +730,7 @@ function renderCal() {
 
 function exportCSV() {
   if (!bookings.length) return alert('Δεν υπάρχουν δεδομένα.');
-  const rows = [['Ημερομηνία','Έναρξη','Λήξη','Κτήριο','Φορέας','Σκοπός','Κατάσταση'].join(';'), ...bookings.map(b => [b.date, formatTimeGR(b.startTime), formatTimeGR(b.endTime), bNameById(b.buildingId), b.applicant, b.purpose, b.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'))];
+  const rows = [['Ημερομηνία','Έναρξη','Λήξη','Κτήριο','Φορέας','Σκοπός','Διάρκεια','Κατάσταση'].join(';'), ...bookings.map(b => [b.date, formatTimeGR(b.startTime), formatTimeGR(b.endTime), bNameById(b.buildingId), b.applicant, b.purpose, b.seriesId ? 'ΕΤΗΣΙΑ' : 'ΜΕΜΟΝΩΜΕΝΗ', b.status].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'))];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = 'parachoriseis.csv'; a.click();
 }
 
