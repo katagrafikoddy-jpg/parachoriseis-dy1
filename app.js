@@ -1,17 +1,19 @@
-/* === 1. ΣΤΟΙΧΕΙΑ ΣΥΝΔΕΣΗΣ FIREBASE (ΑΝΤΙΚΑΤΕΣΤΗΣΕ ΜΕ ΤΑ ΔΙΚΑ ΣΟΥ) === */
+/* === 1. ΒΑΛΕ ΕΔΩ ΤΑ ΠΡΑΓΜΑΤΙΚΑ ΚΛΕΙΔΙΑ ΤΟΥ FIREBASE PROJECT ΣΟΥ === */
 const firebaseConfig = {
-  apiKey: "ΒΑΛΕ_ΕΔΩ_ΤΟ_API_KEY",
-  authDomain: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID.firebaseapp.com",
-  projectId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID",
-  storageBucket: "ΒΑΛΕ_ΕΔΩ_ΤΟ_PROJECT_ID.appspot.com",
-  messagingSenderId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_SENDER_ID",
-  appId: "ΒΑΛΕ_ΕΔΩ_ΤΟ_APP_ID"
+  apiKey: "AIzaSyA-8_Ztwp69awHgJk0G9XU_iFp2ke_Ot3I",
+  authDomain: "katagrafikoparaxwrhsewn.firebaseapp.com",
+  projectId: "katagrafikoparaxwrhsewn",
+  storageBucket: "katagrafikoparaxwrhsewn.firebasestorage.app",
+  messagingSenderId: "953119887568",
+  appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
+  measurementId: "G-NDJ5EZ5MLT"
 };
 
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
+db.enablePersistence().catch(() => {});
 
-const K_S = 'dy_s_firebase_v1';
+const K_S = 'dy_s_firebase_v2';
 
 const DEF_U = [
   { username: 'admin', password: '1234', fullName: 'Γεωργίου Απόστολος', role: 'Διαχειριστής', department: 'Διοίκηση', email: '', phone: '' },
@@ -37,6 +39,7 @@ let globalChat = [];
 let curUser = null;
 let calDate = new Date();
 let activeThreadBkId = null;
+let cloudConnected = false;
 
 try {
   const s = sessionStorage.getItem(K_S);
@@ -45,9 +48,23 @@ try {
 
 const isAdm = () => curUser && curUser.role === 'Διαχειριστής';
 
-/* --- ΑΡΧΙΚΟΠΟΙΗΣΗ & REAL-TIME LISTENERS FIRESTORE --- */
-async function initFirebaseSync() {
+function setSyncStatus(ok, msg) {
+  cloudConnected = ok;
+  const badge = document.getElementById('uBadge');
+  if (!badge || !curUser) return;
+  const dot = ok ? '🟢' : '🔴';
+  badge.textContent = `${dot} ${curUser.fullName} (${isAdm() ? 'Διαχειριστής' : 'Χρήστης'})${msg ? ' • ' + msg : ''}`;
+}
+
+function handleFirebaseError(err) {
+  console.error('Firebase Error:', err);
+  setSyncStatus(false, 'Σφάλμα συγχρονισμού Cloud');
+}
+
+/* --- REAL-TIME ΣΥΓΧΡΟΝΙΣΜΟΣ ΜΕ FIRESTORE --- */
+function initFirebaseSync() {
   db.collection('users').onSnapshot(async snap => {
+    setSyncStatus(true);
     if (snap.empty) {
       for (const u of DEF_U) await db.collection('users').doc(u.username).set(u);
       return;
@@ -62,9 +79,10 @@ async function initFirebaseSync() {
       renderUsers();
       renderGlobalChat();
     }
-  });
+  }, handleFirebaseError);
 
   db.collection('buildings').onSnapshot(async snap => {
+    setSyncStatus(true);
     if (snap.empty) {
       for (const b of DEF_B) await db.collection('buildings').doc(b.id).set(b);
       return;
@@ -76,9 +94,10 @@ async function initFirebaseSync() {
       renderBookings();
       renderCal();
     }
-  });
+  }, handleFirebaseError);
 
   db.collection('bookings').onSnapshot(snap => {
+    setSyncStatus(true);
     bookings = snap.docs.map(d => d.data());
     bookings.sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
     if (curUser) {
@@ -87,12 +106,12 @@ async function initFirebaseSync() {
       renderProfile();
       if (activeThreadBkId) renderBkThreadMessages();
     }
-  });
+  }, handleFirebaseError);
 
   db.collection('global_chat').orderBy('id', 'asc').onSnapshot(snap => {
     globalChat = snap.docs.map(d => d.data());
     if (curUser) renderGlobalChat();
-  });
+  }, handleFirebaseError);
 }
 
 initFirebaseSync();
@@ -126,28 +145,39 @@ function nowStamp() {
     d.toLocaleTimeString('el-GR', { timeZone: 'Europe/Athens', hour: '2-digit', minute: '2-digit', hour12: true });
 }
 
-/* --- ΕΙΣΟΔΟΣ / ΕΞΟΔΟΣ --- */
+/* --- ΓΡΗΓΟΡΟ LOGIN --- */
 document.getElementById('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const u = document.getElementById('uIn').value.trim().toLowerCase();
   const p = document.getElementById('pIn').value.trim();
   const err = document.getElementById('loginErr');
-
-  if (!users.length) {
-    const snap = await db.collection('users').get();
-    users = snap.empty ? DEF_U : snap.docs.map(d => d.data());
-  }
-
-  const found = users.find(x => String(x.username).trim().toLowerCase() === u && String(x.password).trim() === p);
-  if (!found) {
-    err.textContent = 'Λάθος όνομα χρήστη ή κωδικός πρόσβασης.';
-    err.style.display = 'block';
-    return;
-  }
   err.style.display = 'none';
-  curUser = found;
-  sessionStorage.setItem(K_S, JSON.stringify(found));
-  startApp();
+
+  try {
+    let found = users.find(x => String(x.username).trim().toLowerCase() === u);
+    if (!found) {
+      const docSnap = await db.collection('users').doc(u).get();
+      if (docSnap.exists) {
+        found = docSnap.data();
+      } else if (u === 'admin') {
+        for (const defU of DEF_U) await db.collection('users').doc(defU.username).set(defU);
+        found = DEF_U[0];
+      }
+    }
+
+    if (!found || String(found.password).trim() !== p) {
+      err.textContent = 'Λάθος όνομα χρήστη ή κωδικός πρόσβασης.';
+      err.style.display = 'block';
+      return;
+    }
+
+    curUser = found;
+    sessionStorage.setItem(K_S, JSON.stringify(found));
+    startApp();
+  } catch (ex) {
+    err.textContent = 'Σφάλμα σύνδεσης με το Firebase (' + ex.message + '). Ελέγξτε τα κλειδιά και τους κανόνες Firestore.';
+    err.style.display = 'block';
+  }
 });
 
 function logout() {
@@ -161,7 +191,7 @@ function logout() {
 function startApp() {
   document.getElementById('loginScreen').style.display = 'none';
   document.getElementById('appScreen').style.display = 'block';
-  document.getElementById('uBadge').textContent = curUser.fullName + ' (' + (isAdm() ? 'Διαχειριστής' : 'Χρήστης') + ')';
+  setSyncStatus(cloudConnected);
   document.getElementById('btnTabUsr').style.display = isAdm() ? 'inline-block' : 'none';
   document.getElementById('btnTabBld').style.display = isAdm() ? 'inline-block' : 'none';
   document.getElementById('bFormTitle').textContent = isAdm() ? 'ΝΕΑ ΚΑΤΑΧΩΡΗΣΗ / ΕΓΚΡΙΣΗ' : 'ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ ΠΑΡΑΧΩΡΗΣΗΣ';
@@ -189,7 +219,7 @@ function goTab(id, btn) {
   if (id === 'tChat') renderGlobalChat();
 }
 
-/* --- ΓΕΝΙΚΟ CHAT ΜΕΤΑΞΥ ΜΕΛΩΝ --- */
+/* --- ΓΕΝΙΚΟ CHAT --- */
 function renderGlobalChat() {
   document.getElementById('chatMembersList').innerHTML = users.map(u => `
     <div style="background:#f8fafc;border:1px solid #e2e8f0;padding:8px 10px;border-radius:8px;font-size:.82rem;">
@@ -200,7 +230,7 @@ function renderGlobalChat() {
 
   const box = document.getElementById('globalChatBox');
   if (!globalChat.length) {
-    box.innerHTML = '<div style="text-align:center;color:#64748b;margin:auto;font-size:.84rem;">Δεν υπάρχουν ακόμα μηνύματα. Ξεκινήστε τη συζήτηση!</div>';
+    box.innerHTML = '<div style="text-align:center;color:#64748b;margin:auto;font-size:.84rem;">Δεν υπάρχουν ακόμα μηνύματα.</div>';
     return;
   }
 
@@ -208,10 +238,7 @@ function renderGlobalChat() {
     const mine = m.uName === curUser.username;
     return `
       <div class="msg-item ${mine ? 'mine' : ''}">
-        <div class="msg-meta">
-          <strong>${m.sender} (${m.role})</strong>
-          <span>${m.time}</span>
-        </div>
+        <div class="msg-meta"><strong>${m.sender} (${m.role})</strong><span>${m.time}</span></div>
         <div class="msg-text">${m.text}</div>
       </div>
     `;
@@ -224,29 +251,22 @@ document.getElementById('globalChatForm').addEventListener('submit', async e => 
   const inp = document.getElementById('globalChatInput');
   const txt = inp.value.trim();
   if (!txt) return;
-
   const msgId = Date.now();
   await db.collection('global_chat').doc(String(msgId)).set({
-    id: msgId,
-    uName: curUser.username,
-    sender: curUser.fullName,
-    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης',
-    time: nowStamp(),
-    text: txt
+    id: msgId, uName: curUser.username, sender: curUser.fullName,
+    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης', time: nowStamp(), text: txt
   });
   inp.value = '';
 });
 
-/* --- ΣΥΖΗΤΗΣΗ & ΕΞΕΛΙΞΗ ΑΝΑ ΠΑΡΑΧΩΡΗΣΗ --- */
+/* --- ΣΥΖΗΤΗΣΗ ΕΞΕΛΙΞΗΣ --- */
 function openBkThread(bkId) {
   const bk = bookings.find(b => b.id === bkId);
   if (!bk) return;
   activeThreadBkId = bkId;
-
   document.getElementById('bkThreadTitle').textContent = 'ΕΞΕΛΙΞΗ: ' + bk.applicant;
   document.getElementById('bkThreadSummary').innerHTML =
     `<strong>Κτήριο:</strong> ${bNameById(bk.buildingId)} | <strong>Ημ/νία:</strong> ${bk.date.split('-').reverse().join('/')} (${formatTimeGR(bk.startTime)} - ${formatTimeGR(bk.endTime)}) | <strong>Κατάσταση:</strong> ${bk.status}`;
-
   renderBkThreadMessages();
   document.getElementById('bkThreadModal').style.display = 'flex';
 }
@@ -260,18 +280,14 @@ function renderBkThreadMessages() {
   const bk = bookings.find(b => b.id === activeThreadBkId);
   const listEl = document.getElementById('bkThreadList');
   if (!bk || !bk.comments || !bk.comments.length) {
-    listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 0;font-size:.83rem;">Δεν υπάρχουν ακόμα ενημερώσεις εξέλιξης ή σχόλια για αυτή την παραχώρηση.</div>';
+    listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 0;font-size:.83rem;">Δεν υπάρχουν ακόμα ενημερώσεις εξέλιξης.</div>';
     return;
   }
-
   listEl.innerHTML = bk.comments.map(c => {
     const mine = c.uName === curUser.username;
     return `
       <div class="msg-item ${mine ? 'mine' : ''}">
-        <div class="msg-meta">
-          <strong>${c.sender} (${c.role})</strong>
-          <span>${c.time}</span>
-        </div>
+        <div class="msg-meta"><strong>${c.sender} (${c.role})</strong><span>${c.time}</span></div>
         <div class="msg-text">${c.text}</div>
       </div>
     `;
@@ -284,21 +300,14 @@ document.getElementById('bkThreadForm').addEventListener('submit', async e => {
   if (!activeThreadBkId) return;
   const bk = bookings.find(b => b.id === activeThreadBkId);
   if (!bk) return;
-
   const inp = document.getElementById('bkThreadInput');
   const txt = inp.value.trim();
   if (!txt) return;
-
   const updatedComments = Array.isArray(bk.comments) ? [...bk.comments] : [];
   updatedComments.push({
-    id: Date.now(),
-    uName: curUser.username,
-    sender: curUser.fullName,
-    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης',
-    time: nowStamp(),
-    text: txt
+    id: Date.now(), uName: curUser.username, sender: curUser.fullName,
+    role: isAdm() ? 'Διαχειριστής' : 'Χρήστης', time: nowStamp(), text: txt
   });
-
   await db.collection('bookings').doc(String(bk.id)).update({ comments: updatedComments });
   inp.value = '';
 });
@@ -329,7 +338,7 @@ document.getElementById('profForm').addEventListener('submit', async e => {
   await db.collection('users').doc(curUser.username).update(updates);
   curUser = { ...curUser, ...updates };
   sessionStorage.setItem(K_S, JSON.stringify(curUser));
-  document.getElementById('uBadge').textContent = curUser.fullName + ' (' + (isAdm() ? 'Διαχειριστής' : 'Χρήστης') + ')';
+  setSyncStatus(cloudConnected);
   const ok = document.getElementById('prOk'); ok.textContent = 'Το προφίλ ενημερώθηκε.'; ok.style.display = 'block';
   setTimeout(() => ok.style.display = 'none', 3000);
 });
@@ -341,7 +350,6 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   err.style.display = ok.style.display = 'none';
   if (o !== curUser.password) { err.textContent = 'Λάθος τρέχων κωδικός.'; err.style.display = 'block'; return; }
   if (n !== c) { err.textContent = 'Οι νέοι κωδικοί δεν ταιριάζουν.'; err.style.display = 'block'; return; }
-
   await db.collection('users').doc(curUser.username).update({ password: n });
   curUser.password = n;
   sessionStorage.setItem(K_S, JSON.stringify(curUser));
@@ -355,10 +363,8 @@ document.getElementById('usrForm').addEventListener('submit', async e => {
   const un = document.getElementById('nuUser').value.trim().toLowerCase();
   if (users.some(u => u.username.toLowerCase() === un)) return alert('Το username υπάρχει ήδη.');
   await db.collection('users').doc(un).set({
-    fullName: document.getElementById('nuName').value.trim(),
-    username: un,
-    password: document.getElementById('nuPass').value.trim(),
-    role: document.getElementById('nuRole').value,
+    fullName: document.getElementById('nuName').value.trim(), username: un,
+    password: document.getElementById('nuPass').value.trim(), role: document.getElementById('nuRole').value,
     department: '', email: '', phone: ''
   });
   e.target.reset();
@@ -422,10 +428,7 @@ function resetBldForm() {
 function renderBuildings() {
   document.getElementById('bldTbl').innerHTML = buildings.length ? buildings.map(b => `
     <tr>
-      <td><b>${b.name}</b></td>
-      <td>${b.address}</td>
-      <td>${b.capacity}</td>
-      <td>${b.department}</td>
+      <td><b>${b.name}</b></td><td>${b.address}</td><td>${b.capacity}</td><td>${b.department}</td>
       <td><span class="badge ${b.status === 'ΕΝΕΡΓΟ' ? 'st-ok' : 'st-no'}">${b.status}</span></td>
       <td style="white-space:nowrap;">
         <button class="btn-ed btn-sm" onclick="editBld('${b.id}')">Επεξ.</button>
@@ -463,7 +466,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
   }
   await db.collection('bookings').doc(String(newId)).set(item);
   e.target.reset();
-  ok.textContent = isAdm() ? 'Καταχωρήθηκε!' : 'Το αίτημά σας στάλθηκε προς έγκριση.'; ok.style.display = 'block';
+  ok.textContent = isAdm() ? 'Καταχωρήθηκε και συγχρονίστηκε!' : 'Το αίτημά σας στάλθηκε προς έγκριση.'; ok.style.display = 'block';
 });
 
 async function setBkStat(id, st) {
@@ -534,11 +537,9 @@ function moveTooltip(e) {
   const rect = tt.getBoundingClientRect();
   let left = e.clientX - 24;
   let top = e.clientY - rect.height - 14;
-
   if (left + rect.width > window.innerWidth - 12) left = window.innerWidth - rect.width - 12;
   if (left < 12) left = 12;
   if (top < 12) top = e.clientY + 18;
-
   tt.style.left = left + 'px';
   tt.style.top = top + 'px';
 }
