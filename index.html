@@ -62,11 +62,12 @@
     .tag-cf { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 6px; border-radius:6px; font-size:.66rem; font-weight:700; margin-left:4px; vertical-align:middle; }
     .tag-ev { background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:6px; font-size:.68rem; font-weight:700; }
     .tag-ap { background:#f3e8ff; color:#6b21a8; padding:2px 6px; border-radius:6px; font-size:.68rem; font-weight:700; }
+    .tag-rep { background:#f3e8ff; color:#581c87; border:1px solid #d8b4fe; padding:3px 7px; border-radius:6px; font-size:.71rem; font-weight:700; display:inline-block; margin-top:4px; }
     .al { padding:9px; border-radius:6px; font-size:.82rem; margin-bottom:11px; display:none; }
     .al-err { background:#fee2e2; color:var(--err); border:1px solid #fca5a5; }
     .al-ok { background:#dcfce7; color:var(--ok); border:1px solid #86efac; }
 
-    /* ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΠΑΡΑΧΩΡΗΣΗΣ) */
+    /* ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ */
     .mayor-top-bar {
       display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
       background:#fffbeb; border:1px solid #fcd34d; border-left:5px solid #d97706;
@@ -107,7 +108,12 @@
     .m-info-box.full { grid-column:1 / -1; }
     .m-info-box small { display:block; font-size:.71rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:3px; }
     .m-info-box span { font-size:.88rem; color:#0f172a; font-weight:600; line-height:1.4; display:block; }
-    .m-focus-actions { display:flex; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0; flex-wrap:wrap; }
+    .m-assign-box {
+      background:#f3e8ff; border:1px solid #d8b4fe; border-radius:8px; padding:10px 12px; margin-top:12px;
+      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    }
+    .m-assign-box select { flex:1; min-width:190px; font-size:.83rem; padding:6px 9px; }
+    .m-focus-actions { display:flex; gap:10px; margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0; flex-wrap:wrap; }
     .m-focus-actions button { flex:1; min-width:130px; padding:11px 14px; font-size:.88rem; }
     .m-side-chat {
       background:#fff; border:1px solid #cbd5e1; border-top:5px solid #6b21a8;
@@ -116,7 +122,7 @@
     }
     .m-side-chat h3 { margin:0 0 10px; font-size:.96rem; color:#581c87; border-bottom:1px solid #f3e8ff; padding-bottom:8px; }
     .m-thread-scroll {
-      height:310px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
+      height:320px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
       border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
     }
 
@@ -302,7 +308,7 @@
           <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΠΑΡΑΧΩΡΗΣΗΣ) -->
           <div id="mayorViewWrap" style="display:none;"></div>
 
-          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ -->
+          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ -->
           <div id="standardRegistryWrap">
             <div class="stats">
               <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
@@ -355,7 +361,7 @@
       </div>
     </section>
 
-    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΕΚΤΥΠΩΣΙΜΟ ΦΥΛΛΟ ΕΓΚΡΙΣΗΣ (✔ / ✖) -->
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ ΣΕ ΑΝΤΙΔΗΜΑΡΧΟΥΣ + ΕΚΤΥΠΩΣΗ Α4 -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
         <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (ΟΡΑΤΗ ΜΟΝΟ ΣΤΟΝ ADMIN) -->
@@ -386,12 +392,12 @@
           </form>
         </div>
 
-        <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΕΚΤΥΠΩΣΗ Α4 & ΗΜΕΡΟΛΟΓΙΟ ΔΗΜΑΡΧΟΥ -->
+        <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΑΝΑΘΕΣΕΙΣ & ΕΚΤΥΠΩΣΗ Α4 -->
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid var(--bg);padding-bottom:10px;margin-bottom:14px;">
-            <h2 style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΦΥΛΛΟ ΕΓΚΡΙΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
+            <h2 id="mayorSchedTitle" style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΕΠΙΣΚΕΨΕΙΣ</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal()">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ (✔ / ✖)</button>
+              <button type="button" id="btnPrintMayorSheet" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal()">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ (✔ / ✖)</button>
             </div>
           </div>
 
@@ -405,11 +411,12 @@
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btnViewMList" class="btn-ed btn-sm" style="background:var(--p);color:#fff;" onclick="switchMayorCalMode('list')">📋 Συγκεντρωτική Λίστα</button>
-              <button type="button" id="btnViewMCal" class="btn-ed btn-sm" onclick="switchMayorCalMode('cal')">📅 Μηνιαίο Ημερολόγιο Δημάρχου</button>
+              <button type="button" id="btnViewMCal" class="btn-ed btn-sm" onclick="switchMayorCalMode('cal')">📅 Μηνιαίο Ημερολόγιο</button>
             </div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <select id="fltApptType" style="width:auto;font-size:.8rem;" onchange="renderMayorSchedule()">
                 <option value="ALL">Όλα (Ραντεβού + Εκδηλώσεις Κτηρίων)</option>
+                <option value="MY_ASSIGNED">Μόνο οι Ανάθεσεις Επίσκεψής μου</option>
                 <option value="APPT_ONLY">Μόνο Ραντεβού & Υποχρεώσεις</option>
                 <option value="PEND_ONLY">Μόνο Ραντεβού Προς Έγκριση</option>
                 <option value="EV_ONLY">Μόνο Εκδηλώσεις Κτηρίων</option>
@@ -426,15 +433,15 @@
                   <th>ΕΙΔΟΣ</th>
                   <th>ΘΕΜΑ / ΕΚΔΗΛΩΣΗ</th>
                   <th>ΠΡΟΣΩΠΟ / ΧΩΡΟΣ</th>
-                  <th>ΚΑΤΑΣΤΑΣΗ</th>
-                  <th id="thApptAct">ΕΝΕΡΓΕΙΕΣ</th>
+                  <th>ΚΑΤΑΣΤΑΣΗ & ΑΝΑΘΕΣΗ ΕΠΙΣΚΕΨΗΣ</th>
+                  <th>ΕΝΕΡΓΕΙΕΣ</th>
                 </tr>
               </thead>
               <tbody id="mayorScheduleTbl"></tbody>
             </table>
           </div>
 
-          <!-- ΠΡΟΒΟΛΗ ΜΗΝΙΑΙΟΥ ΗΜΕΡΟΛΟΓΙΟΥ ΔΗΜΑΡΧΟΥ -->
+          <!-- ΠΡΟΒΟΛΗ ΜΗΝΙΑΙΟΥ ΗΜΕΡΟΛΟΓΙΟΥ -->
           <div id="mayorCalWrap" style="display:none;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <button type="button" class="btn-ed btn-sm" onclick="chMayorMonth(-1)">◀ ΠΡΟΗΓ.</button>
@@ -569,7 +576,8 @@
             <div class="fg"><label>ΡΟΛΟΣ *</label>
               <select id="nuRole">
                 <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
-                <option value="Δήμαρχος">Δήμαρχος (Προβολή Εκκρεμών & Έγκριση)</option>
+                <option value="Αντιδήμαρχος">Αντιδήμαρχος (Αναθέσεις Επισκέψεων & Αιτήματα)</option>
+                <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις & Αναθέσεις)</option>
                 <option value="Διαχειριστής">Διαχειριστής (Διαχείριση Παραχωρήσεων)</option>
               </select>
             </div>
