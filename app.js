@@ -8,6 +8,7 @@ const firebaseConfig = {
   appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
   measurementId: "G-NDJ5EZ5MLT"
 };
+
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 db.enablePersistence().catch(() => {});
@@ -270,7 +271,6 @@ function populate24HourSelects() {
   });
 }
 
-// Άμεση αρχικοποίηση των επιλογών ώρας μόλις φορτώσει το αρχείο
 populate24HourSelects();
 
 function nowStamp() {
@@ -405,7 +405,8 @@ function startApp() {
     document.getElementById('fltApptType').value = 'ALL';
   }
 
-  if (isSuperAdmin()) {
+  // Κάθε Διαχειριστής (και ο admin) μπορεί να προσθέτει/επεξεργάζεται ραντεβού του Δημάρχου
+  if (isAdm()) {
     document.getElementById('mayorApptFormCard').style.display = 'block';
     document.getElementById('mayorApptGrid').className = 'grid-2';
   } else {
@@ -471,19 +472,34 @@ function goTab(id, btn) {
    ========================================================================== */
 document.getElementById('mayorApptForm').addEventListener('submit', async e => {
   e.preventDefault();
-  if (!isSuperAdmin()) return;
-  const err = document.getElementById('mApptErr'), ok = document.getElementById('mApptOk');
-  err.style.display = ok.style.display = 'none';
+  const err = document.getElementById('mApptErr');
+  const ok = document.getElementById('mApptOk');
+  const saveBtn = document.getElementById('saveApptBtn');
+  err.style.display = 'none';
+  ok.style.display = 'none';
 
+  if (!isAdm()) {
+    err.textContent = 'Μόνο οι Διαχειριστές μπορούν να καταχωρήσουν ραντεβού.';
+    err.style.display = 'block';
+    return;
+  }
+
+  const title = document.getElementById('maTitle').value.trim();
+  const person = document.getElementById('maPerson').value.trim();
+  const location = document.getElementById('maLoc').value.trim() || 'Γραφείο Δημάρχου';
+  const dateVal = document.getElementById('maDate').value;
   const s = document.getElementById('maStart').value;
   const en = document.getElementById('maEnd').value;
-  if (!s || !en) {
-    err.textContent = 'Επιλέξτε ώρα έναρξης και λήξης.';
+  const statusVal = document.getElementById('maStat').value;
+  const notesVal = document.getElementById('maNotes').value.trim();
+
+  if (!title || !person || !dateVal || !s || !en) {
+    err.textContent = 'Παρακαλώ συμπληρώστε όλα τα υποχρεωτικά πεδία (Θέμα, Πρόσωπο, Ημερομηνία, Ώρα Έναρξης & Λήξης).';
     err.style.display = 'block';
     return;
   }
   if (s >= en) {
-    err.textContent = 'Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.';
+    err.textContent = 'Η ώρα λήξης πρέπει να είναι μεταγενέστερη από την ώρα έναρξης.';
     err.style.display = 'block';
     return;
   }
@@ -491,30 +507,51 @@ document.getElementById('mayorApptForm').addEventListener('submit', async e => {
   const edId = document.getElementById('edApptId').value;
   const existing = edId ? mayorAppts.find(x => x.id === Number(edId)) : null;
   const id = edId ? Number(edId) : Date.now();
+
   const obj = {
     id: id,
-    title: document.getElementById('maTitle').value.trim(),
-    person: document.getElementById('maPerson').value.trim(),
-    location: document.getElementById('maLoc').value.trim() || 'Γραφείο Δημάρχου',
-    date: document.getElementById('maDate').value,
+    title: title,
+    person: person,
+    location: location,
+    date: dateVal,
     startTime: s,
     endTime: en,
-    status: document.getElementById('maStat').value,
-    notes: document.getElementById('maNotes').value.trim(),
+    status: statusVal,
+    notes: notesVal,
     assignedDeputy: existing ? (existing.assignedDeputy || '') : '',
     assignedDeputyName: existing ? (existing.assignedDeputyName || '') : '',
     createdBy: curUser.fullName
   };
 
-  await db.collection('mayor_appointments').doc(String(id)).set(obj);
-  resetApptForm();
-  ok.textContent = edId ? 'Το ραντεβού ενημερώθηκε!' : 'Το ραντεβού καταχωρήθηκε!';
-  ok.style.display = 'block';
-  setTimeout(() => ok.style.display = 'none', 3000);
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'ΑΠΟΘΗΚΕΥΣΗ...';
+
+  try {
+    await db.collection('mayor_appointments').doc(String(id)).set(obj);
+
+    // Ενημέρωση τοπικά ώστε να εμφανιστεί αμέσως ακόμα κι αν καθυστερήσει το snapshot
+    const idx = mayorAppts.findIndex(x => x.id === id);
+    if (idx >= 0) mayorAppts[idx] = obj;
+    else mayorAppts.push(obj);
+    mayorAppts.sort((a, b) => (a.date + a.startTime).localeCompare(b.date + b.startTime));
+    renderMayorSchedule();
+
+    resetApptForm();
+    ok.textContent = edId ? 'Το ραντεβού ενημερώθηκε επιτυχώς!' : 'Το ραντεβού αποθηκεύτηκε επιτυχώς!';
+    ok.style.display = 'block';
+    setTimeout(() => { ok.style.display = 'none'; }, 3500);
+  } catch (ex) {
+    console.error('Appt Save Error:', ex);
+    err.textContent = 'Αποτυχία αποθήκευσης στο Firebase: ' + ex.message + ' — Ελέγξτε ότι στους κανόνες Firestore Rules έχετε προσθέσει το "mayor_appointments".';
+    err.style.display = 'block';
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = 'ΑΠΟΘΗΚΕΥΣΗ ΡΑΝΤΕΒΟΥ';
+  }
 });
 
 function editMayorAppt(id) {
-  if (!isSuperAdmin()) return;
+  if (!isAdm()) return;
   populate24HourSelects();
   const a = mayorAppts.find(x => x.id === id);
   if (!a) return;
@@ -541,13 +578,21 @@ function resetApptForm() {
 
 async function setMayorApptStatus(id, st) {
   if (!canApprove()) return;
-  await db.collection('mayor_appointments').doc(String(id)).update({ status: st });
+  try {
+    await db.collection('mayor_appointments').doc(String(id)).update({ status: st });
+  } catch (ex) {
+    alert('Σφάλμα ενημέρωσης κατάστασης: ' + ex.message);
+  }
 }
 
 async function delMayorAppt(id) {
-  if (!isSuperAdmin()) return;
+  if (!isAdm()) return;
   if (!confirm('Οριστική διαγραφή αυτού του ραντεβού;')) return;
-  await db.collection('mayor_appointments').doc(String(id)).delete();
+  try {
+    await db.collection('mayor_appointments').doc(String(id)).delete();
+  } catch (ex) {
+    alert('Σφάλμα διαγραφής: ' + ex.message);
+  }
 }
 
 function switchMayorCalMode(mode) {
@@ -631,7 +676,6 @@ function renderMayorSchedule() {
       ? `<br><span class="tag-rep">👤 Ανάθεση: ${item.assignedDeputyName}</span>`
       : '';
 
-    // Επιλογή Ανάθεσης Επίσκεψης σε Αντιδήμαρχο (για Δήμαρχο & Admin)
     let assignCtrl = '';
     if (canApprove() && deps.length > 0) {
       const fnName = isAppt ? 'assignDeputyToAppt' : 'assignDeputyToBooking';
@@ -648,7 +692,7 @@ function renderMayorSchedule() {
     if (isAppt) {
       const okBtn = (canApprove() && item.status !== 'ΕΓΚΕΚΡΙΜΕΝΟ') ? `<button class="btn-ok btn-sm" title="Έγκριση" onclick="setMayorApptStatus(${item.id},'ΕΓΚΕΚΡΙΜΕΝΟ')">✔</button> ` : '';
       const noBtn = (canApprove() && item.status !== 'ΑΠΟΡΡΙΦΘΗΚΕ') ? `<button class="btn-del btn-sm" title="Απόρριψη" onclick="setMayorApptStatus(${item.id},'ΑΠΟΡΡΙΦΘΗΚΕ')">✖</button> ` : '';
-      const adminBtns = isSuperAdmin()
+      const adminBtns = isAdm()
         ? `<button class="btn-ed btn-sm" onclick="editMayorAppt(${item.id})">Επεξ.</button> <button class="btn-del btn-sm" onclick="delMayorAppt(${item.id})">Διαγρ.</button>`
         : '';
       actions = `${okBtn}${noBtn}${adminBtns}` || '-';
