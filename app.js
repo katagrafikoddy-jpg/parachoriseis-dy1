@@ -8,7 +8,6 @@ const firebaseConfig = {
   appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
   measurementId: "G-NDJ5EZ5MLT"
 };
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 db.enablePersistence().catch(() => {});
@@ -405,7 +404,6 @@ function startApp() {
     document.getElementById('fltApptType').value = 'ALL';
   }
 
-  // Κάθε Διαχειριστής (και ο admin) μπορεί να προσθέτει/επεξεργάζεται ραντεβού του Δημάρχου
   if (isAdm()) {
     document.getElementById('mayorApptFormCard').style.display = 'block';
     document.getElementById('mayorApptGrid').className = 'grid-2';
@@ -456,7 +454,7 @@ function goTab(id, btn) {
   if (btn) btn.classList.add('active');
   if (id === 'tCal') renderCal();
   if (id === 'tMayorCal') {
-    populate24HourSelects();
+    if (!document.getElementById('maStart').options.length) populate24HourSelects();
     renderMayorSchedule();
   }
   if (id === 'tProf') renderProfile();
@@ -470,8 +468,7 @@ function goTab(id, btn) {
 /* ==========================================================================
    ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ + ΕΚΤΥΠΩΣΙΜΟ ΦΥΛΛΟ Α4
    ========================================================================== */
-document.getElementById('mayorApptForm').addEventListener('submit', async e => {
-  e.preventDefault();
+async function saveMayorAppointment() {
   const err = document.getElementById('mApptErr');
   const ok = document.getElementById('mApptOk');
   const saveBtn = document.getElementById('saveApptBtn');
@@ -493,8 +490,26 @@ document.getElementById('mayorApptForm').addEventListener('submit', async e => {
   const statusVal = document.getElementById('maStat').value;
   const notesVal = document.getElementById('maNotes').value.trim();
 
-  if (!title || !person || !dateVal || !s || !en) {
-    err.textContent = 'Παρακαλώ συμπληρώστε όλα τα υποχρεωτικά πεδία (Θέμα, Πρόσωπο, Ημερομηνία, Ώρα Έναρξης & Λήξης).';
+  if (!title) {
+    err.textContent = 'Συμπληρώστε το πεδίο: Θέμα Ραντεβού / Υποχρέωσης.';
+    err.style.display = 'block';
+    document.getElementById('maTitle').focus();
+    return;
+  }
+  if (!person) {
+    err.textContent = 'Συμπληρώστε το πεδίο: Πρόσωπο / Φορέας / Υπηρεσία.';
+    err.style.display = 'block';
+    document.getElementById('maPerson').focus();
+    return;
+  }
+  if (!dateVal) {
+    err.textContent = 'Επιλέξτε Ημερομηνία.';
+    err.style.display = 'block';
+    document.getElementById('maDate').focus();
+    return;
+  }
+  if (!s || !en) {
+    err.textContent = 'Επιλέξτε Ώρα Έναρξης και Ώρα Λήξης.';
     err.style.display = 'block';
     return;
   }
@@ -529,7 +544,6 @@ document.getElementById('mayorApptForm').addEventListener('submit', async e => {
   try {
     await db.collection('mayor_appointments').doc(String(id)).set(obj);
 
-    // Ενημέρωση τοπικά ώστε να εμφανιστεί αμέσως ακόμα κι αν καθυστερήσει το snapshot
     const idx = mayorAppts.findIndex(x => x.id === id);
     if (idx >= 0) mayorAppts[idx] = obj;
     else mayorAppts.push(obj);
@@ -537,18 +551,18 @@ document.getElementById('mayorApptForm').addEventListener('submit', async e => {
     renderMayorSchedule();
 
     resetApptForm();
-    ok.textContent = edId ? 'Το ραντεβού ενημερώθηκε επιτυχώς!' : 'Το ραντεβού αποθηκεύτηκε επιτυχώς!';
+    ok.textContent = edId ? 'Το ραντεβού ενημερώθηκε επιτυχώς!' : 'Το ραντεβού αποθηκεύτηκε στο συγκεντρωτικό πρόγραμμα!';
     ok.style.display = 'block';
     setTimeout(() => { ok.style.display = 'none'; }, 3500);
   } catch (ex) {
     console.error('Appt Save Error:', ex);
-    err.textContent = 'Αποτυχία αποθήκευσης στο Firebase: ' + ex.message + ' — Ελέγξτε ότι στους κανόνες Firestore Rules έχετε προσθέσει το "mayor_appointments".';
+    err.textContent = 'Σφάλμα αποθήκευσης στο Firebase (' + ex.message + '). Ελέγξτε στους κανόνες Firestore Rules αν υπάρχει το "mayor_appointments".';
     err.style.display = 'block';
   } finally {
     saveBtn.disabled = false;
     saveBtn.textContent = 'ΑΠΟΘΗΚΕΥΣΗ ΡΑΝΤΕΒΟΥ';
   }
-});
+}
 
 function editMayorAppt(id) {
   if (!isAdm()) return;
@@ -569,9 +583,15 @@ function editMayorAppt(id) {
 }
 
 function resetApptForm() {
-  document.getElementById('mayorApptForm').reset();
   document.getElementById('edApptId').value = '';
+  document.getElementById('maTitle').value = '';
+  document.getElementById('maPerson').value = '';
   document.getElementById('maLoc').value = 'Γραφείο Δημάρχου';
+  document.getElementById('maDate').value = '';
+  document.getElementById('maStart').value = '';
+  document.getElementById('maEnd').value = '';
+  document.getElementById('maStat').value = 'ΠΡΟΣ ΕΓΚΡΙΣΗ';
+  document.getElementById('maNotes').value = '';
   document.getElementById('mApptFormTitle').textContent = 'ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ';
   document.getElementById('canApptBtn').style.display = 'none';
 }
@@ -1230,7 +1250,7 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   ok.textContent = 'Ο κωδικός άλλαξε επιτυχώς!'; ok.style.display = 'block';
 });
 
-/* --- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ SUPER ADMIN 'admin') --- */
+/* --- ΧΡΗΣΤΕΣ --- */
 document.getElementById('usrForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!isSuperAdmin()) return alert('Μόνο ο κεντρικός διαχειριστής (admin) μπορεί να δημιουργεί χρήστες.');
@@ -1470,7 +1490,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
   await saveAction();
 });
 
-/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ (ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΕΣ) --- */
+/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ --- */
 function openEditBkModal(id) {
   if (!isAdm()) return;
   populate24HourSelects();
@@ -1618,7 +1638,7 @@ async function saveEditedBooking() {
   closeEditBkModal();
 }
 
-/* --- ΠΑΡΑΘΥΡΟ ΕΓΚΡΙΣΗΣ / ΑΠΟΡΡΙΨΗΣ ΜΕ ΜΗΝΥΜΑ (ΠΟΙΟΣ, ΠΟΤΕ & ΤΙ) --- */
+/* --- ΠΑΡΑΘΥΡΟ ΕΓΚΡΙΣΗΣ / ΑΠΟΡΡΙΨΗΣ --- */
 function openDecisionModal(id, newStatus) {
   if (!canApprove()) return;
   const it = bookings.find(b => b.id === id);
@@ -1765,7 +1785,7 @@ async function delBk(id) {
   await db.collection('bookings').doc(String(id)).delete();
 }
 
-/* --- ΠΛΟΗΓΗΣΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΚΑΡΤΑ ΣΑΝ ΣΥΝΝΕΦΑΚΙ + ΑΝΑΘΕΣΗ ΕΠΙΣΚΕΨΗΣ) --- */
+/* --- ΠΛΟΗΓΗΣΗ ΔΗΜΑΡΧΟΥ --- */
 async function mayorStepCard(delta) {
   const splitEl = document.getElementById('mayorFocusSplit');
   if (splitEl) {
@@ -1777,7 +1797,6 @@ async function mayorStepCard(delta) {
 }
 
 function renderBookings() {
-  // 1. ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ
   if (isMayor()) {
     const pendingList = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ');
     const container = document.getElementById('mayorViewWrap');
@@ -1917,7 +1936,6 @@ function renderBookings() {
     return;
   }
 
-  // 2. ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ
   document.getElementById('stTot').textContent = bookings.length;
   document.getElementById('stPen').textContent = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
   document.getElementById('stApp').textContent = bookings.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
@@ -1950,7 +1968,7 @@ function renderBookings() {
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 }
 
-/* --- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ (ΜΕ ΕΠΙΛΟΓΗ "ΟΛΑ ΤΑ ΚΤΗΡΙΑ ΜΑΖΙ") --- */
+/* --- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ --- */
 function chMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCal(); }
 
 function showTooltip(e, id) {
