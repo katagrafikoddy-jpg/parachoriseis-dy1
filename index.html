@@ -63,21 +63,77 @@
     .al-err { background:#fee2e2; color:var(--err); border:1px solid #fca5a5; }
     .al-ok { background:#dcfce7; color:var(--ok); border:1px solid #86efac; }
 
-    /* ΕΙΔΙΚΕΣ ΚΑΡΤΕΣ ΠΡΟΒΟΛΗΣ ΔΗΜΑΡΧΟΥ */
-    .mayor-banner {
-      background:#fef3c7; border:1px solid #fcd34d; border-left:5px solid #d97706;
-      padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:.86rem; color:#78350f;
+    /* ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΚΑΡΤΑ + ΔΙΠΛΑ ΣΥΖΗΤΗΣΗ + ANIMATION) */
+    .mayor-top-bar {
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
+      background:#fffbeb; border:1px solid #fcd34d; border-left:5px solid #d97706;
+      padding:12px 16px; border-radius:10px; margin-bottom:18px;
     }
-    .mayor-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
-    .m-card {
-      background:#fff; border:1px solid #cbd5e1; border-top:4px solid #d97706;
-      border-radius:10px; padding:15px; box-shadow:0 3px 10px rgba(0,0,0,.05);
+    .mayor-counter-pill {
+      background:#d97706; color:#fff; font-weight:700; padding:5px 12px; border-radius:20px; font-size:.83rem;
+    }
+    .mayor-split {
+      display:grid; grid-template-columns:1.25fr 1fr; gap:20px; align-items:stretch;
+      transition:opacity .35s ease, transform .35s ease, filter .35s ease;
+    }
+    @media(max-width:920px){ .mayor-split { grid-template-columns:1fr; } }
+    .mayor-split.cloud-out {
+      opacity:0;
+      transform:translateY(-28px) scale(0.96);
+      filter:blur(3px);
+    }
+    .mayor-split.cloud-in {
+      animation:cloudAppear .38s ease forwards;
+    }
+    @keyframes cloudAppear {
+      from { opacity:0; transform:translateY(22px) scale(0.97); }
+      to { opacity:1; transform:translateY(0) scale(1); }
+    }
+    .m-focus-card {
+      background:#fff; border:1px solid #cbd5e1; border-top:5px solid var(--p);
+      border-radius:12px; padding:20px; box-shadow:0 6px 18px rgba(15,23,42,.07);
       display:flex; flex-direction:column; justify-content:space-between;
     }
-    .m-card h3 { margin:0 0 6px; font-size:1rem; color:var(--p); }
-    .m-detail { font-size:.82rem; color:#334155; margin:4px 0; line-height:1.4; }
-    .m-detail strong { color:#64748b; font-size:.73rem; text-transform:uppercase; margin-right:5px; }
-    .m-actions { display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #e2e8f0; flex-wrap:wrap; }
+    .m-status-safe {
+      background:#dcfce7; border:1px solid #86efac; border-left:5px solid #15803d;
+      color:#14532d; padding:11px 14px; border-radius:8px; font-weight:700; font-size:.88rem;
+      margin-bottom:14px; display:flex; align-items:center; gap:8px;
+    }
+    .m-status-conflict {
+      background:#fef2f2; border:1px solid #fca5a5; border-left:5px solid #dc2626;
+      color:#7f1d1d; padding:11px 14px; border-radius:8px; font-weight:700; font-size:.86rem;
+      margin-bottom:14px; line-height:1.45;
+    }
+    .m-info-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px;
+    }
+    @media(max-width:600px){ .m-info-grid { grid-template-columns:1fr; } }
+    .m-info-box {
+      background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px;
+    }
+    .m-info-box.full { grid-column:1 / -1; }
+    .m-info-box small {
+      display:block; font-size:.71rem; font-weight:700; color:#64748b; text-transform:uppercase; margin-bottom:3px;
+    }
+    .m-info-box span {
+      font-size:.88rem; color:#0f172a; font-weight:600; line-height:1.4; display:block;
+    }
+    .m-focus-actions {
+      display:flex; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0; flex-wrap:wrap;
+    }
+    .m-focus-actions button { flex:1; min-width:130px; padding:11px 14px; font-size:.88rem; }
+    .m-side-chat {
+      background:#fff; border:1px solid #cbd5e1; border-top:5px solid #6b21a8;
+      border-radius:12px; padding:18px; box-shadow:0 6px 18px rgba(15,23,42,.07);
+      display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .m-side-chat h3 {
+      margin:0 0 10px; font-size:.96rem; color:#581c87; border-bottom:1px solid #f3e8ff; padding-bottom:8px;
+    }
+    .m-thread-scroll {
+      height:310px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
+      border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
+    }
 
     /* ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ */
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
@@ -152,14 +208,14 @@
     .b-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:14px; font-size:.82rem; }
     .b-bar div strong { display:block; color:var(--mut); font-size:.72rem; }
 
-    /* MODALS */
+    /* MODALS & CHAT */
     .modal-bg {
       position:fixed; inset:0; background:rgba(15,23,42,0.58);
       display:none; align-items:center; justify-content:center; z-index:9000; padding:16px;
     }
     .modal-box {
       background:#fff; width:100%; max-width:560px; border-radius:12px;
-      box-shadow:0 15px 35px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:88vh;
+      box-shadow:0 15px 35px rgba(0,0,0,0.25); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;
     }
     .modal-head {
       background:var(--p); color:#fff; padding:14px 18px; display:flex; justify-content:space-between; align-items:center;
@@ -168,8 +224,31 @@
     .modal-body { padding:16px; overflow-y:auto; flex:1; background:#f8fafc; }
     .modal-foot { padding:12px 16px; background:#fff; border-top:1px solid #e2e8f0; }
 
+    .chat-channel-btn {
+      width:100%; text-align:left; background:#f8fafc; border:1px solid #e2e8f0;
+      padding:10px 12px; border-radius:8px; font-size:.83rem; color:var(--txt);
+      display:flex; justify-content:space-between; align-items:center; transition:all .12s;
+    }
+    .chat-channel-btn:hover { background:#f1f5f9; border-color:#cbd5e1; }
+    .chat-channel-btn.active {
+      background:#e0f2fe; border-color:#0284c7; border-left:4px solid var(--p);
+    }
+    .chat-channel-btn.private-active {
+      background:#f3e8ff; border-color:#9333ea; border-left:4px solid #6b21a8;
+    }
+    .priv-badge {
+      background:#6b21a8; color:#fff; font-size:.68rem; font-weight:700;
+      padding:2px 7px; border-radius:10px; display:inline-block;
+    }
+    .chat-privacy-bar {
+      padding:8px 12px; border-radius:7px; font-size:.8rem; margin-bottom:10px;
+      display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;
+    }
+    .chat-privacy-bar.public { background:#e0f2fe; color:#0c4a6e; border:1px solid #bae6fd; }
+    .chat-privacy-bar.private { background:#f3e8ff; color:#581c87; border:1px solid #d8b4fe; }
+
     .chat-box {
-      height:420px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
+      height:400px; overflow-y:auto; background:#f8fafc; border:1px solid #e2e8f0;
       border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:10px; margin-bottom:12px;
     }
     .msg-item {
@@ -178,6 +257,9 @@
     }
     .msg-item.mine {
       align-self:flex-end; background:#e0f2fe; border-color:#bae6fd;
+    }
+    .msg-item.priv-mine {
+      align-self:flex-end; background:#f3e8ff; border-color:#d8b4fe;
     }
     .msg-meta {
       font-size:.72rem; color:var(--mut); margin-bottom:4px; display:flex; justify-content:space-between; gap:10px;
@@ -189,6 +271,7 @@
     .chat-form button { width:auto; padding:9px 18px; }
     .dec-box { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:11px; margin-bottom:12px; font-size:.83rem; line-height:1.5; }
     .cf-item { background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; padding:9px 11px; border-radius:6px; margin-bottom:8px; font-size:.82rem; color:#7f1d1d; }
+    .pw-pill { font-family:monospace; background:#f1f5f9; border:1px solid #cbd5e1; padding:2px 7px; border-radius:4px; font-size:.8rem; }
   </style>
 </head>
 <body>
@@ -219,7 +302,7 @@
   <nav class="nav-tabs">
     <button class="tab-btn active" id="btnTabBook" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
     <button class="tab-btn" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
-    <button class="tab-btn" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
+    <button class="tab-btn" id="btnTabChat" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
     <button class="tab-btn" id="btnTabBld" onclick="goTab('tBld',this)">ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ</button>
     <button class="tab-btn" onclick="goTab('tProf',this)">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</button>
     <button class="tab-btn" id="btnTabUsr" onclick="goTab('tUsr',this)">ΧΡΗΣΤΕΣ</button>
@@ -252,8 +335,8 @@
             </div>
 
             <div class="r2 fg">
-              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (ΕΛΛΑΔΑΣ) *</label><select id="bkStart" required></select></div>
-              <div><label>ΩΡΑ ΛΗΞΗΣ (ΕΛΛΑΔΑΣ) *</label><select id="bkEnd" required></select></div>
+              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="bkStart" required></select></div>
+              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="bkEnd" required></select></div>
             </div>
             <div class="r2 fg">
               <div><label>ΠΡΩΤΟΚΟΛΛΟ / ΑΔΑ</label><input type="text" id="bkProt" placeholder="π.χ. 14210/2026" /></div>
@@ -273,13 +356,8 @@
         <div class="card">
           <h2 id="registryTitle">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
 
-          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
-          <div id="mayorViewWrap" style="display:none;">
-            <div class="mayor-banner">
-              <strong>ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ:</strong> Εμφανίζονται αποκλειστικά οι παραχωρήσεις που βρίσκονται <strong>ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ (Προς Έγκριση)</strong> με πλήρη στοιχεία υποβολής.
-            </div>
-            <div id="mayorCardsList" class="mayor-cards"></div>
-          </div>
+          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΚΑΡΤΑ + ΔΙΠΛΑ ΣΥΖΗΤΗΣΗ) -->
+          <div id="mayorViewWrap" style="display:none;"></div>
 
           <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ -->
           <div id="standardRegistryWrap">
@@ -334,21 +412,24 @@
       </div>
     </section>
 
-    <!-- ΓΕΝΙΚΟ CHAT ΜΕΤΑΞΥ ΜΕΛΩΝ -->
+    <!-- ΟΜΑΔΙΚΟ & ΙΔΙΩΤΙΚΟ CHAT ΜΕΤΑΞΥ ΜΕΛΩΝ -->
     <section id="tChat" class="tab-sec">
       <div class="grid-2">
         <div class="card">
-          <h2>ΜΕΛΗ & ΥΠΗΡΕΣΙΕΣ ΠΛΑΤΦΟΡΜΑΣ</h2>
-          <p style="font-size:.82rem;color:var(--mut);margin-top:0">Ενεργοί λογαριασμοί τμημάτων, Δημάρχου και διαχειριστών που συμμετέχουν στη συνομιλία:</p>
-          <div id="chatMembersList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          <h2>ΣΥΝΟΜΙΛΙΕΣ & ΜΕΛΗ</h2>
+          <p style="font-size:.8rem;color:var(--mut);margin-top:0">Επιλέξτε την ομαδική συζήτηση ή πατήστε σε ένα μέλος για <strong>απόρρητη ιδιωτική συνομιλία (1 προς 1)</strong>:</p>
+          <div id="chatChannelsList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
         <div class="card">
-          <h2>ΓΕΝΙΚΗ ΣΥΖΗΤΗΣΗ & ΣΥΝΤΟΝΙΣΜΟΣ ΤΜΗΜΑΤΩΝ</h2>
-          <div id="globalChatBox" class="chat-box"></div>
-          <form id="globalChatForm" class="chat-form">
-            <input type="text" id="globalChatInput" placeholder="Γράψτε μήνυμα προς τα μέλη..." required />
-            <button type="submit" class="btn-p">ΑΠΟΣΤΟΛΗ</button>
+          <h2 id="activeChatHeader">ΓΕΝΙΚΗ ΟΜΑΔΙΚΗ ΣΥΖΗΤΗΣΗ</h2>
+          <div id="chatPrivacyNotice" class="chat-privacy-bar public">
+            <span>📢 <strong>Ομαδικό Κανάλι:</strong> Τα μηνύματα εδώ είναι ορατά σε όλα τα μέλη της πλατφόρμας.</span>
+          </div>
+          <div id="chatMessagesBox" class="chat-box"></div>
+          <form id="chatSendForm" class="chat-form">
+            <input type="text" id="chatMessageInput" placeholder="Γράψτε μήνυμα..." required />
+            <button type="submit" class="btn-p" id="chatSendBtn">ΑΠΟΣΤΟΛΗ</button>
           </form>
         </div>
       </div>
@@ -435,7 +516,7 @@
       </div>
     </section>
 
-    <!-- ΧΡΗΣΤΕΣ -->
+    <!-- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ SUPER ADMIN 'admin') -->
     <section id="tUsr" class="tab-sec">
       <div class="grid-2">
         <div class="card">
@@ -449,7 +530,7 @@
               <select id="nuRole">
                 <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
                 <option value="Δήμαρχος">Δήμαρχος (Προβολή Εκκρεμών & Έγκριση)</option>
-                <option value="Διαχειριστής">Διαχειριστής (Πλήρης Διαχείριση)</option>
+                <option value="Διαχειριστής">Διαχειριστής (Διαχείριση Παραχωρήσεων)</option>
               </select>
             </div>
             <button type="submit" class="btn-p">ΔΗΜΙΟΥΡΓΙΑ</button>
@@ -457,7 +538,18 @@
         </div>
         <div class="card">
           <h2>ΕΓΓΕΓΡΑΜΜΕΝΟΙ ΧΡΗΣΤΕΣ</h2>
-          <table><thead><tr><th>ΟΝΟΜΑ</th><th>USERNAME</th><th>ΡΟΛΟΣ</th><th>ΕΝΕΡΓΕΙΕΣ</th></tr></thead><tbody id="usrTbl"></tbody></table>
+          <table>
+            <thead>
+              <tr>
+                <th>ΟΝΟΜΑ</th>
+                <th>USERNAME</th>
+                <th>ΡΟΛΟΣ</th>
+                <th>ΚΩΔΙΚΟΣ</th>
+                <th>ΕΝΕΡΓΕΙΕΣ</th>
+              </tr>
+            </thead>
+            <tbody id="usrTbl"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -506,6 +598,59 @@
     <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
       <button type="button" onclick="closeDecisionModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ</button>
       <button type="button" id="decConfirmBtn" onclick="confirmDecision()" class="btn-p" style="width:auto;">ΕΠΙΒΕΒΑΙΩΣΗ & ΑΠΟΣΤΟΛΗ</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ (ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΕΣ) -->
+<div id="editBkModal" class="modal-bg" onclick="if(event.target===this) closeEditBkModal()">
+  <div class="modal-box" style="max-width:540px;">
+    <div class="modal-head" style="background:#0369a1;">
+      <h3>ΕΠΕΞΕΡΓΑΣΙΑ ΚΑΤΑΧΩΡΗΣΗΣ ΠΑΡΑΧΩΡΗΣΗΣ</h3>
+      <button type="button" onclick="closeEditBkModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
+    </div>
+    <div class="modal-body">
+      <form id="editBkForm">
+        <input type="hidden" id="edBkId" />
+        <div class="fg"><label>ΚΤΗΡΙΟ / ΧΩΡΟΣ *</label><select id="edBkBld" required></select></div>
+        <div class="r2 fg">
+          <div><label>ΦΟΡΕΑΣ / ΣΥΛΛΟΓΟΣ *</label><input type="text" id="edBkApp" required /></div>
+          <div><label>ΣΚΟΠΟΣ / ΕΚΔΗΛΩΣΗ *</label><input type="text" id="edBkPurp" required /></div>
+        </div>
+        <div class="r2 fg">
+          <div><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="edBkDate" required /></div>
+          <div><label>ΚΑΤΑΣΤΑΣΗ *</label>
+            <select id="edBkStat">
+              <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ</option>
+              <option value="ΕΓΚΕΚΡΙΜΕΝΗ">ΕΓΚΕΚΡΙΜΕΝΗ</option>
+              <option value="ΑΠΟΡΡΙΦΘΕΙΣΑ">ΑΠΟΡΡΙΦΘΕΙΣΑ</option>
+            </select>
+          </div>
+        </div>
+        <div class="r2 fg">
+          <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="edBkStart" required></select></div>
+          <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="edBkEnd" required></select></div>
+        </div>
+        <div class="r2 fg">
+          <div><label>ΠΡΩΤΟΚΟΛΛΟ / ΑΔΑ</label><input type="text" id="edBkProt" /></div>
+          <div id="edBkSeriesWrap" style="display:none;">
+            <label>ΕΦΑΡΜΟΓΗ ΣΕ ΕΤΗΣΙΑ ΣΕΙΡΑ</label>
+            <select id="edBkSeriesScope">
+              <option value="single">Μόνο στη συγκεκριμένη ημερομηνία</option>
+              <option value="all">Σε ολόκληρη την ετήσια σειρά</option>
+            </select>
+          </div>
+        </div>
+        <div class="fg"><label>ΠΑΡΑΤΗΡΗΣΕΙΣ / ΤΗΛΕΦΩΝΟ</label><textarea id="edBkNote" rows="2"></textarea></div>
+        <div class="fg" style="margin-bottom:0;">
+          <label>ΑΙΤΙΟΛΟΓΙΑ / ΣΗΜΕΙΩΜΑ ΑΛΛΑΓΗΣ (ΚΑΤΑΓΡΑΦΕΤΑΙ ΣΤΟ ΙΣΤΟΡΙΚΟ) *</label>
+          <input type="text" id="edBkReason" placeholder="π.χ. Διόρθωση κατάστασης / αλλαγή ώρας κατόπιν αιτήματος" required />
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="closeEditBkModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ</button>
+      <button type="button" onclick="saveEditedBooking()" class="btn-p" style="width:auto;background:#0369a1;">ΑΠΟΘΗΚΕΥΣΗ ΑΛΛΑΓΩΝ</button>
     </div>
   </div>
 </div>
