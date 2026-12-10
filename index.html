@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ | ΠΑΡΑΧΩΡΗΣΕΙΣ ΚΤΗΡΙΩΝ</title>
+  <title>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ | ΠΑΡΑΧΩΡΗΣΕΙΣ & ΠΡΟΓΡΑΜΜΑ ΔΗΜΑΡΧΟΥ</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
@@ -23,7 +23,7 @@
     .nav-tabs { background:#fff; border-bottom:1px solid var(--brd); padding:0 20px; display:flex; gap:4px; overflow-x:auto; }
     .tab-btn { background:none; border:none; border-bottom:3px solid transparent; padding:13px 14px; font-weight:600; font-size:.83rem; color:var(--mut); cursor:pointer; white-space:nowrap; }
     .tab-btn.active { color:var(--p); border-bottom-color:var(--p); }
-    .wrap { max-width:1340px; margin:20px auto; padding:0 16px; }
+    .wrap { max-width:1360px; margin:20px auto; padding:0 16px; }
     .tab-sec { display:none; }
     .tab-sec.active { display:block; }
     .grid-2 { display:grid; grid-template-columns:360px 1fr; gap:20px; }
@@ -60,11 +60,13 @@
     .st-no { background:#fee2e2; color:var(--err); }
     .tag-yr { background:#e0e7ff; color:#3730a3; padding:2px 6px; border-radius:6px; font-size:.66rem; font-weight:700; margin-left:4px; vertical-align:middle; }
     .tag-cf { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 6px; border-radius:6px; font-size:.66rem; font-weight:700; margin-left:4px; vertical-align:middle; }
+    .tag-ev { background:#dbeafe; color:#1e40af; padding:2px 6px; border-radius:6px; font-size:.68rem; font-weight:700; }
+    .tag-ap { background:#f3e8ff; color:#6b21a8; padding:2px 6px; border-radius:6px; font-size:.68rem; font-weight:700; }
     .al { padding:9px; border-radius:6px; font-size:.82rem; margin-bottom:11px; display:none; }
     .al-err { background:#fee2e2; color:var(--err); border:1px solid #fca5a5; }
     .al-ok { background:#dcfce7; color:var(--ok); border:1px solid #86efac; }
 
-    /* ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ */
+    /* ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΠΑΡΑΧΩΡΗΣΗΣ) */
     .mayor-top-bar {
       display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;
       background:#fffbeb; border:1px solid #fcd34d; border-left:5px solid #d97706;
@@ -121,7 +123,7 @@
     /* ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ */
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
     .cal-dn { text-align:center; font-weight:700; font-size:.76rem; color:var(--mut); padding:6px 0; background:#f8fafc; border-radius:4px; }
-    .cal-c { min-height:90px; border:1px solid #e2e8f0; border-radius:6px; padding:6px; background:#fff; font-size:.76rem; }
+    .cal-c { min-height:94px; border:1px solid #e2e8f0; border-radius:6px; padding:6px; background:#fff; font-size:.76rem; }
     .cal-c.emp { background:#f8fafc; border-color:transparent; }
     .cal-c.tod { border:2px solid var(--p); }
     .cal-ev {
@@ -132,6 +134,7 @@
     }
     .cal-ev:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,.12); }
     .cal-ev.pend { background:#fef3c7; color:#78350f; border-left-color:#d97706; }
+    .cal-ev.appt { background:#f3e8ff; color:#581c87; border-left-color:#7e22ce; }
     .cal-ev.conflict {
       border:1px solid #dc2626; border-left:4px solid #dc2626;
       background:#fef2f2; color:#991b1b; font-weight:600;
@@ -218,7 +221,7 @@
 <div id="loginScreen">
   <div class="login-card">
     <h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1>
-    <p>ΠΛΑΤΦΟΡΜΑ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ ΚΤΗΡΙΩΝ</p>
+    <p>ΠΛΑΤΦΟΡΜΑ ΑΙΤΗΜΑΤΩΝ, ΠΑΡΑΧΩΡΗΣΕΩΝ & ΠΡΟΓΡΑΜΜΑΤΟΣ ΔΗΜΑΡΧΟΥ</p>
     <div id="loginErr" class="al al-err"></div>
     <form id="loginForm">
       <div class="fg"><label>ΟΝΟΜΑ ΧΡΗΣΤΗ</label><input type="text" id="uIn" required /></div>
@@ -230,7 +233,7 @@
 
 <div id="appScreen">
   <header>
-    <div><h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1><small>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ ΔΗΜΟΤΙΚΩΝ ΚΤΗΡΙΩΝ</small></div>
+    <div><h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1><small>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ, ΠΑΡΑΧΩΡΗΣΕΩΝ ΚΤΗΡΙΩΝ & ΠΡΟΓΡΑΜΜΑΤΟΣ ΔΗΜΑΡΧΟΥ</small></div>
     <div class="user-bar">
       <span class="user-pill" id="uBadge"></span>
       <button class="btn-ac btn-sm" onclick="exportCSV()">ΕΞΑΓΩΓΗ EXCEL</button>
@@ -241,6 +244,7 @@
   <nav class="nav-tabs">
     <button class="tab-btn active" id="btnTabBook" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
     <button class="tab-btn" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
+    <button class="tab-btn" id="btnTabMayorCal" onclick="goTab('tMayorCal',this)">ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</button>
     <button class="tab-btn" id="btnTabChat" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
     <button class="tab-btn" id="btnTabBld" onclick="goTab('tBld',this)">ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ</button>
     <button class="tab-btn" onclick="goTab('tProf',this)">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</button>
@@ -295,7 +299,7 @@
         <div class="card">
           <h2 id="registryTitle">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
 
-          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
+          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΠΑΡΑΧΩΡΗΣΗΣ) -->
           <div id="mayorViewWrap" style="display:none;"></div>
 
           <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ -->
@@ -327,13 +331,13 @@
       </div>
     </section>
 
-    <!-- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ -->
+    <!-- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ (ΜΕ ΕΠΙΛΟΓΗ ΟΛΑ ΤΑ ΚΤΗΡΙΑ ΜΑΖΙ) -->
     <section id="tCal" class="tab-sec">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <div style="display:flex;align-items:center;gap:8px;">
             <label style="margin:0">ΚΤΗΡΙΟ:</label>
-            <select id="calBld" style="width:auto;min-width:260px;font-weight:600" onchange="renderCal()"></select>
+            <select id="calBld" style="width:auto;min-width:290px;font-weight:600" onchange="renderCal()"></select>
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <button class="btn-ed btn-sm" onclick="chMonth(-1)">◀ ΠΡΟΗΓ.</button>
@@ -348,6 +352,103 @@
           <span><span class="cal-bang">!</span> Σύμπτωση ωραρίου στον ίδιο χώρο</span>
         </div>
         <div class="cal-grid" id="calGrid"></div>
+      </div>
+    </section>
+
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΕΚΤΥΠΩΣΙΜΟ ΦΥΛΛΟ ΕΓΚΡΙΣΗΣ (✔ / ✖) -->
+    <section id="tMayorCal" class="tab-sec">
+      <div class="grid-2" id="mayorApptGrid">
+        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (ΟΡΑΤΗ ΜΟΝΟ ΣΤΟΝ ADMIN) -->
+        <div class="card" id="mayorApptFormCard">
+          <h2 id="mApptFormTitle">ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
+          <div id="mApptOk" class="al al-ok"></div>
+          <div id="mApptErr" class="al al-err"></div>
+          <form id="mayorApptForm">
+            <input type="hidden" id="edApptId" />
+            <div class="fg"><label>ΘΕΜΑ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ *</label><input type="text" id="maTitle" placeholder="π.χ. Συνάντηση με Σύλλογο Γονέων 2ου Δημοτικού" required /></div>
+            <div class="fg"><label>ΠΡΟΣΩΠΟ / ΦΟΡΕΑΣ / ΥΠΗΡΕΣΙΑ *</label><input type="text" id="maPerson" placeholder="π.χ. Πρόεδρος Συλλόγου / Αντιδήμαρχος" required /></div>
+            <div class="fg"><label>ΤΟΠΟΘΕΣΙΑ / ΓΡΑΦΕΙΟ</label><input type="text" id="maLoc" placeholder="π.χ. Γραφείο Δημάρχου / Δημαρχείο" value="Γραφείο Δημάρχου" /></div>
+            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="maDate" required /></div>
+            <div class="r2 fg">
+              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="maStart" required></select></div>
+              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="maEnd" required></select></div>
+            </div>
+            <div class="fg"><label>ΚΑΤΑΣΤΑΣΗ *</label>
+              <select id="maStat">
+                <option value="ΠΡΟΣ ΕΓΚΡΙΣΗ">ΠΡΟΣ ΕΓΚΡΙΣΗ (Για το συγκεντρωτικό χαρτί)</option>
+                <option value="ΕΓΚΕΚΡΙΜΕΝΟ">ΕΓΚΕΚΡΙΜΕΝΟ (Καταχωρημένο στο πρόγραμμα)</option>
+                <option value="ΑΠΟΡΡΙΦΘΗΚΕ">ΔΕΝ ΕΓΚΡΙΘΗΚΕ / ΑΚΥΡΩΘΗΚΕ</option>
+              </select>
+            </div>
+            <div class="fg"><label>ΣΗΜΕΙΩΣΕΙΣ / ΤΗΛΕΦΩΝΟ</label><textarea id="maNotes" rows="2"></textarea></div>
+            <button type="submit" class="btn-p" id="saveApptBtn">ΑΠΟΘΗΚΕΥΣΗ ΡΑΝΤΕΒΟΥ</button>
+            <button type="button" id="canApptBtn" style="display:none;width:100%;margin-top:6px;background:#e2e8f0" onclick="resetApptForm()">ΑΚΥΡΩΣΗ ΕΠΕΞΕΡΓΑΣΙΑΣ</button>
+          </form>
+        </div>
+
+        <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΕΚΤΥΠΩΣΗ Α4 & ΗΜΕΡΟΛΟΓΙΟ ΔΗΜΑΡΧΟΥ -->
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid var(--bg);padding-bottom:10px;margin-bottom:14px;">
+            <h2 style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΦΥΛΛΟ ΕΓΚΡΙΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal()">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ (✔ / ✖)</button>
+            </div>
+          </div>
+
+          <div class="stats">
+            <div class="sbox"><strong id="maStPend" style="color:var(--warn)">0</strong><span>ΡΑΝΤΕΒΟΥ ΠΡΟΣ ΕΓΚΡΙΣΗ</span></div>
+            <div class="sbox"><strong id="maStAppr" style="color:#6b21a8">0</strong><span>ΕΓΚΕΚΡΙΜΕΝΑ ΡΑΝΤΕΒΟΥ</span></div>
+            <div class="sbox"><strong id="maStEvs" style="color:var(--ok)">0</strong><span>ΕΚΔΗΛΩΣΕΙΣ ΚΤΗΡΙΩΝ</span></div>
+          </div>
+
+          <!-- ΕΝΑΛΛΑΓΗ ΠΡΟΒΟΛΗΣ: ΛΙΣΤΑ / ΗΜΕΡΟΛΟΓΙΟ -->
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btnViewMList" class="btn-ed btn-sm" style="background:var(--p);color:#fff;" onclick="switchMayorCalMode('list')">📋 Συγκεντρωτική Λίστα</button>
+              <button type="button" id="btnViewMCal" class="btn-ed btn-sm" onclick="switchMayorCalMode('cal')">📅 Μηνιαίο Ημερολόγιο Δημάρχου</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="fltApptType" style="width:auto;font-size:.8rem;" onchange="renderMayorSchedule()">
+                <option value="ALL">Όλα (Ραντεβού + Εκδηλώσεις Κτηρίων)</option>
+                <option value="APPT_ONLY">Μόνο Ραντεβού & Υποχρεώσεις</option>
+                <option value="PEND_ONLY">Μόνο Ραντεβού Προς Έγκριση</option>
+                <option value="EV_ONLY">Μόνο Εκδηλώσεις Κτηρίων</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ΠΡΟΒΟΛΗ ΛΙΣΤΑΣ ΠΡΟΓΡΑΜΜΑΤΟΣ -->
+          <div id="mayorListWrap" style="overflow-x:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>ΗΜ/ΝΙΑ & ΩΡΑ</th>
+                  <th>ΕΙΔΟΣ</th>
+                  <th>ΘΕΜΑ / ΕΚΔΗΛΩΣΗ</th>
+                  <th>ΠΡΟΣΩΠΟ / ΧΩΡΟΣ</th>
+                  <th>ΚΑΤΑΣΤΑΣΗ</th>
+                  <th id="thApptAct">ΕΝΕΡΓΕΙΕΣ</th>
+                </tr>
+              </thead>
+              <tbody id="mayorScheduleTbl"></tbody>
+            </table>
+          </div>
+
+          <!-- ΠΡΟΒΟΛΗ ΜΗΝΙΑΙΟΥ ΗΜΕΡΟΛΟΓΙΟΥ ΔΗΜΑΡΧΟΥ -->
+          <div id="mayorCalWrap" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <button type="button" class="btn-ed btn-sm" onclick="chMayorMonth(-1)">◀ ΠΡΟΗΓ.</button>
+              <strong id="mCalLbl"></strong>
+              <button type="button" class="btn-ed btn-sm" onclick="chMayorMonth(1)">ΕΠΟΜ. ▶</button>
+            </div>
+            <div style="font-size:.76rem;color:#475569;margin-bottom:8px;display:flex;gap:12px;flex-wrap:wrap;">
+              <span><span class="badge" style="background:#f3e8ff;color:#581c87;padding:1px 6px;">■</span> Εγκεκριμένο Ραντεβού</span>
+              <span><span class="badge st-p" style="padding:1px 6px;">■</span> Ραντεβού Προς Έγκριση</span>
+              <span><span class="badge st-ok" style="padding:1px 6px;">■</span> Εκδήλωση Δημοτικού Κτηρίου</span>
+            </div>
+            <div class="cal-grid" id="mCalGrid"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -492,6 +593,40 @@
         </div>
       </div>
     </section>
+  </div>
+</div>
+
+<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΧΑΡΤΙΟΥ ΔΗΜΑΡΧΟΥ (A4 ΜΑΥΡΟ-ΛΕΥΚΟ ΜΕ ✔ / ✖) -->
+<div id="printSheetModal" class="modal-bg" onclick="if(event.target===this) closePrintSheetModal()">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-head" style="background:#0f172a;">
+      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΦΥΛΛΟΥ ΔΗΜΑΡΧΟΥ</h3>
+      <button type="button" onclick="closePrintSheetModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;font-size:.84rem;color:#334155;">
+        Επιλέξτε ποια στοιχεία θέλετε να περιλαμβάνει το εκτυπώσιμο φύλλο (A4 σε καθαρό μαύρο μελάνι) με κουτάκια <strong>✔ Έγκριση / ✖ Απόρριψη</strong> για τον Δήμαρχο:
+      </p>
+      <div class="fg">
+        <label>ΠΕΡΙΕΧΟΜΕΝΟ ΦΥΛΛΟΥ *</label>
+        <select id="prSheetScope">
+          <option value="PENDING_AND_UPCOMING">Προτεινόμενα Ραντεβού (Προς Έγκριση) + Επερχόμενες Εκδηλώσεις Κτηρίων</option>
+          <option value="PENDING_ONLY">Μόνο Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
+          <option value="ALL_DATES">Όλα τα Ραντεβού & Εκδηλώσεις του Διαστήματος</option>
+        </select>
+      </div>
+      <div class="r2 fg">
+        <div><label>ΑΠΟ ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡ.)</label><input type="date" id="prFromDate" /></div>
+        <div><label>ΕΩΣ ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡ.)</label><input type="date" id="prToDate" /></div>
+      </div>
+      <div style="font-size:.77rem;color:#64748b;">
+        * Αν αφήσετε κενές τις ημερομηνίες, θα εκτυπωθούν όλα τα ενεργά στοιχεία.
+      </div>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="closePrintSheetModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ</button>
+      <button type="button" onclick="generateMayorPrintSheet()" class="btn-p" style="width:auto;background:#0f172a;">🖨️ ΠΡΟΕΠΙΣΚΟΠΗΣΗ & ΕΚΤΥΠΩΣΗ Α4</button>
+    </div>
   </div>
 </div>
 
