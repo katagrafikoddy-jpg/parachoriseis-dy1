@@ -27,6 +27,7 @@
     .tab-sec { display:none; }
     .tab-sec.active { display:block; }
     .grid-2 { display:grid; grid-template-columns:360px 1fr; gap:20px; }
+    .grid-1 { display:grid; grid-template-columns:1fr; gap:20px; }
     @media(max-width:920px){ .grid-2 { grid-template-columns:1fr; } }
     .card { background:#fff; border-radius:10px; padding:18px; box-shadow:0 2px 6px rgba(0,0,0,.05); border:1px solid #e2e8f0; margin-bottom:18px; }
     h2 { margin-top:0; font-size:1rem; color:var(--p); border-bottom:2px solid var(--bg); padding-bottom:9px; }
@@ -50,16 +51,33 @@
     .sbox strong { display:block; font-size:1.35rem; color:var(--p); }
     .sbox span { font-size:.73rem; color:var(--mut); font-weight:600; }
     table { width:100%; border-collapse:collapse; font-size:.83rem; }
-    th,td { text-align:left; padding:9px 7px; border-bottom:1px solid #e2e8f0; }
+    th,td { text-align:left; padding:9px 7px; border-bottom:1px solid #e2e8f0; vertical-align:top; }
     th { background:#f8fafc; color:#475569; font-weight:600; }
     .badge { padding:3px 8px; border-radius:12px; font-size:.72rem; font-weight:600; display:inline-block; }
     .st-ok { background:#dcfce7; color:var(--ok); }
     .st-p { background:#fef3c7; color:var(--warn); }
     .st-no { background:#fee2e2; color:var(--err); }
     .tag-yr { background:#e0e7ff; color:#3730a3; padding:2px 6px; border-radius:6px; font-size:.66rem; font-weight:700; margin-left:4px; vertical-align:middle; }
+    .tag-cf { background:#fee2e2; color:#b91c1c; border:1px solid #fca5a5; padding:2px 6px; border-radius:6px; font-size:.66rem; font-weight:700; margin-left:4px; vertical-align:middle; }
     .al { padding:9px; border-radius:6px; font-size:.82rem; margin-bottom:11px; display:none; }
     .al-err { background:#fee2e2; color:var(--err); border:1px solid #fca5a5; }
     .al-ok { background:#dcfce7; color:var(--ok); border:1px solid #86efac; }
+
+    /* ΕΙΔΙΚΕΣ ΚΑΡΤΕΣ ΠΡΟΒΟΛΗΣ ΔΗΜΑΡΧΟΥ */
+    .mayor-banner {
+      background:#fef3c7; border:1px solid #fcd34d; border-left:5px solid #d97706;
+      padding:12px 16px; border-radius:8px; margin-bottom:16px; font-size:.86rem; color:#78350f;
+    }
+    .mayor-cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:14px; }
+    .m-card {
+      background:#fff; border:1px solid #cbd5e1; border-top:4px solid #d97706;
+      border-radius:10px; padding:15px; box-shadow:0 3px 10px rgba(0,0,0,.05);
+      display:flex; flex-direction:column; justify-content:space-between;
+    }
+    .m-card h3 { margin:0 0 6px; font-size:1rem; color:var(--p); }
+    .m-detail { font-size:.82rem; color:#334155; margin:4px 0; line-height:1.4; }
+    .m-detail strong { color:#64748b; font-size:.73rem; text-transform:uppercase; margin-right:5px; }
+    .m-actions { display:flex; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid #e2e8f0; flex-wrap:wrap; }
 
     /* ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ */
     .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
@@ -83,6 +101,23 @@
     }
     .cal-ev:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,.12); }
     .cal-ev.pend { background:#fef3c7; color:#78350f; border-left-color:#d97706; }
+    .cal-ev.conflict {
+      border:1px solid #dc2626;
+      border-left:4px solid #dc2626;
+      background:#fef2f2;
+      color:#991b1b;
+      font-weight:600;
+    }
+    .cal-bang {
+      display:inline-block;
+      background:#dc2626;
+      color:#fff;
+      font-weight:800;
+      padding:0 4px;
+      border-radius:3px;
+      margin-right:3px;
+      font-size:.68rem;
+    }
 
     /* ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ */
     #eventTooltip {
@@ -94,7 +129,7 @@
       border-top:4px solid var(--p);
       border-radius:10px;
       padding:12px 14px;
-      width:295px;
+      width:310px;
       box-shadow:0 12px 28px rgba(15,23,42,0.18);
       pointer-events:none;
       font-size:.8rem;
@@ -117,9 +152,9 @@
     .b-bar { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:14px; font-size:.82rem; }
     .b-bar div strong { display:block; color:var(--mut); font-size:.72rem; }
 
-    /* MODAL ΣΥΖΗΤΗΣΗΣ ΠΑΡΑΧΩΡΗΣΗΣ & CHAT */
+    /* MODALS */
     .modal-bg {
-      position:fixed; inset:0; background:rgba(15,23,42,0.55);
+      position:fixed; inset:0; background:rgba(15,23,42,0.58);
       display:none; align-items:center; justify-content:center; z-index:9000; padding:16px;
     }
     .modal-box {
@@ -152,6 +187,8 @@
     .chat-form { display:flex; gap:8px; }
     .chat-form input { flex:1; }
     .chat-form button { width:auto; padding:9px 18px; }
+    .dec-box { background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:11px; margin-bottom:12px; font-size:.83rem; line-height:1.5; }
+    .cf-item { background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; padding:9px 11px; border-radius:6px; margin-bottom:8px; font-size:.82rem; color:#7f1d1d; }
   </style>
 </head>
 <body>
@@ -180,7 +217,7 @@
   </header>
 
   <nav class="nav-tabs">
-    <button class="tab-btn active" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
+    <button class="tab-btn active" id="btnTabBook" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
     <button class="tab-btn" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
     <button class="tab-btn" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
     <button class="tab-btn" id="btnTabBld" onclick="goTab('tBld',this)">ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ</button>
@@ -191,8 +228,8 @@
   <div class="wrap">
     <!-- ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ -->
     <section id="tBook" class="tab-sec active">
-      <div class="grid-2">
-        <div class="card">
+      <div class="grid-2" id="bookLayoutGrid">
+        <div class="card" id="bookFormCard">
           <h2 id="bFormTitle">ΥΠΟΒΟΛΗ ΑΙΤΗΜΑΤΟΣ ΠΑΡΑΧΩΡΗΣΗΣ</h2>
           <div id="bErr" class="al al-err"></div>
           <div id="bOk" class="al al-ok"></div>
@@ -234,28 +271,40 @@
         </div>
 
         <div class="card">
-          <h2>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
-          <div class="stats">
-            <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
-            <div class="sbox"><strong id="stPen" style="color:var(--warn)">0</strong><span>ΠΡΟΣ ΕΓΚΡΙΣΗ</span></div>
-            <div class="sbox"><strong id="stApp" style="color:var(--ok)">0</strong><span>ΕΓΚΕΚΡΙΜΕΝΕΣ</span></div>
-            <div class="sbox"><strong id="stRej" style="color:var(--err)">0</strong><span>ΑΠΟΡΡΙΦΘΕΙΣΕΣ</span></div>
+          <h2 id="registryTitle">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
+
+          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
+          <div id="mayorViewWrap" style="display:none;">
+            <div class="mayor-banner">
+              <strong>ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ:</strong> Εμφανίζονται αποκλειστικά οι παραχωρήσεις που βρίσκονται <strong>ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ (Προς Έγκριση)</strong> με πλήρη στοιχεία υποβολής.
+            </div>
+            <div id="mayorCardsList" class="mayor-cards"></div>
           </div>
-          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-            <input type="text" id="srchIn" placeholder="Αναζήτηση..." style="max-width:210px" oninput="renderBookings()" />
-            <select id="fltBld" style="max-width:210px" onchange="renderBookings()"></select>
-            <select id="fltSt" style="max-width:180px" onchange="renderBookings()">
-              <option value="">Όλες οι καταστάσεις</option>
-              <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">Προς Έγκριση</option>
-              <option value="ΕΓΚΕΚΡΙΜΕΝΗ">Εγκεκριμένες</option>
-              <option value="ΑΠΟΡΡΙΦΘΕΙΣΑ">Απορριφθείσες</option>
-            </select>
-          </div>
-          <div style="overflow-x:auto;">
-            <table>
-              <thead><tr><th>ΗΜ/ΝΙΑ & ΩΡΑ</th><th>ΚΤΗΡΙΟ</th><th>ΦΟΡΕΑΣ & ΣΚΟΠΟΣ</th><th>ΚΑΤΑΣΤΑΣΗ</th><th>ΧΡΗΣΤΗΣ</th><th>ΕΝΕΡΓΕΙΕΣ & ΕΞΕΛΙΞΗ</th></tr></thead>
-              <tbody id="bkTbl"></tbody>
-            </table>
+
+          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ -->
+          <div id="standardRegistryWrap">
+            <div class="stats">
+              <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
+              <div class="sbox"><strong id="stPen" style="color:var(--warn)">0</strong><span>ΠΡΟΣ ΕΓΚΡΙΣΗ</span></div>
+              <div class="sbox"><strong id="stApp" style="color:var(--ok)">0</strong><span>ΕΓΚΕΚΡΙΜΕΝΕΣ</span></div>
+              <div class="sbox"><strong id="stRej" style="color:var(--err)">0</strong><span>ΑΠΟΡΡΙΦΘΕΙΣΕΣ</span></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+              <input type="text" id="srchIn" placeholder="Αναζήτηση..." style="max-width:210px" oninput="renderBookings()" />
+              <select id="fltBld" style="max-width:210px" onchange="renderBookings()"></select>
+              <select id="fltSt" style="max-width:180px" onchange="renderBookings()">
+                <option value="">Όλες οι καταστάσεις</option>
+                <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">Προς Έγκριση</option>
+                <option value="ΕΓΚΕΚΡΙΜΕΝΗ">Εγκεκριμένες</option>
+                <option value="ΑΠΟΡΡΙΦΘΕΙΣΑ">Απορριφθείσες</option>
+              </select>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead><tr><th>ΗΜ/ΝΙΑ & ΩΡΑ</th><th>ΚΤΗΡΙΟ</th><th>ΦΟΡΕΑΣ & ΣΚΟΠΟΣ</th><th>ΚΑΤΑΣΤΑΣΗ & ΙΣΤΟΡΙΚΟ</th><th>ΧΡΗΣΤΗΣ</th><th>ΕΝΕΡΓΕΙΕΣ & ΕΞΕΛΙΞΗ</th></tr></thead>
+                <tbody id="bkTbl"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -276,6 +325,11 @@
           </div>
         </div>
         <div id="calInfo" class="b-bar"></div>
+        <div style="font-size:.77rem;color:#475569;margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap;">
+          <span><span class="badge st-ok" style="padding:1px 6px;">■</span> Εγκεκριμένη</span>
+          <span><span class="badge st-p" style="padding:1px 6px;">■</span> Σε Εκκρεμότητα</span>
+          <span><span class="cal-bang">!</span> Σύμπτωση ωραρίου στον ίδιο χώρο</span>
+        </div>
         <div class="cal-grid" id="calGrid"></div>
       </div>
     </section>
@@ -285,7 +339,7 @@
       <div class="grid-2">
         <div class="card">
           <h2>ΜΕΛΗ & ΥΠΗΡΕΣΙΕΣ ΠΛΑΤΦΟΡΜΑΣ</h2>
-          <p style="font-size:.82rem;color:var(--mut);margin-top:0">Ενεργοί λογαριασμοί τμημάτων και διαχειριστών που συμμετέχουν στη συνομιλία:</p>
+          <p style="font-size:.82rem;color:var(--mut);margin-top:0">Ενεργοί λογαριασμοί τμημάτων, Δημάρχου και διαχειριστών που συμμετέχουν στη συνομιλία:</p>
           <div id="chatMembersList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
@@ -369,7 +423,7 @@
               <button type="submit" class="btn-p">ΑΛΛΑΓΗ ΚΩΔΙΚΟΥ</button>
             </form>
           </div>
-          <div class="card">
+          <div class="card" id="myStatsCard">
             <h2>ΤΑ ΑΙΤΗΜΑΤΑ ΜΟΥ</h2>
             <div class="stats">
               <div class="sbox"><strong id="myTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
@@ -391,7 +445,13 @@
             <div class="fg"><label>ΟΝΟΜΑΤΕΠΩΝΥΜΟ / ΤΜΗΜΑ *</label><input type="text" id="nuName" required /></div>
             <div class="fg"><label>USERNAME *</label><input type="text" id="nuUser" required /></div>
             <div class="fg"><label>ΚΩΔΙΚΟΣ *</label><input type="text" id="nuPass" required /></div>
-            <div class="fg"><label>ΡΟΛΟΣ *</label><select id="nuRole"><option value="Χρήστης">Χρήστης (Αιτήματα)</option><option value="Διαχειριστής">Διαχειριστής (Εγκρίσεις)</option></select></div>
+            <div class="fg"><label>ΡΟΛΟΣ *</label>
+              <select id="nuRole">
+                <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
+                <option value="Δήμαρχος">Δήμαρχος (Προβολή Εκκρεμών & Έγκριση)</option>
+                <option value="Διαχειριστής">Διαχειριστής (Πλήρης Διαχείριση)</option>
+              </select>
+            </div>
             <button type="submit" class="btn-p">ΔΗΜΙΟΥΡΓΙΑ</button>
           </form>
         </div>
@@ -418,6 +478,57 @@
         <input type="text" id="bkThreadInput" placeholder="Προσθήκη ενημέρωσης ή σχολίου εξέλιξης..." required />
         <button type="submit" class="btn-p">ΚΑΤΑΧΩΡΗΣΗ</button>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ΚΑΤΑΓΡΑΦΗΣ ΑΠΟΦΑΣΗΣ (ΕΓΚΡΙΣΗ / ΑΠΟΡΡΙΨΗ ΜΕ ΠΟΙΟΣ, ΠΟΤΕ & ΤΙ) -->
+<div id="decisionModal" class="modal-bg" onclick="if(event.target===this) closeDecisionModal()">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-head" id="decModalHead">
+      <h3 id="decModalTitle">ΚΑΤΑΧΩΡΗΣΗ ΑΠΟΦΑΣΗΣ</h3>
+      <button type="button" onclick="closeDecisionModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
+    </div>
+    <div class="modal-body">
+      <div class="dec-box" id="decMetaInfo"></div>
+      <div class="fg" id="decSeriesWrap" style="display:none;">
+        <label>ΕΦΑΡΜΟΓΗ ΣΕ ΕΤΗΣΙΑ ΣΕΙΡΑ</label>
+        <select id="decSeriesScope">
+          <option value="all">Σε ολόκληρη την ετήσια σειρά</option>
+          <option value="single">Μόνο στη συγκεκριμένη ημερομηνία</option>
+        </select>
+      </div>
+      <div class="fg" style="margin-bottom:0;">
+        <label>ΜΗΝΥΜΑ / ΣΗΜΕΙΩΜΑ ΑΠΟΦΑΣΗΣ (ΤΙ ΑΠΟΦΑΣΙΣΤΗΚΕ) *</label>
+        <textarea id="decNoteInput" rows="3" placeholder="Γράψτε τι εγκρίθηκε/απορρίφθηκε, τυχόν όρους ή παρατηρήσεις..." required></textarea>
+      </div>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="closeDecisionModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ</button>
+      <button type="button" id="decConfirmBtn" onclick="confirmDecision()" class="btn-p" style="width:auto;">ΕΠΙΒΕΒΑΙΩΣΗ & ΑΠΟΣΤΟΛΗ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ΚΕΝΤΡΙΚΟ ΠΑΡΑΘΥΡΟ ΕΙΔΟΠΟΙΗΣΗΣ ΣΥΜΠΤΩΣΗΣ ΩΡΑΡΙΟΥ -->
+<div id="conflictModal" class="modal-bg" onclick="if(event.target===this) closeConflictModal()">
+  <div class="modal-box" style="max-width:520px;border:2px solid #dc2626;">
+    <div class="modal-head" style="background:#b91c1c;">
+      <h3>⚠️ ΠΡΟΣΟΧΗ: ΕΝΤΟΠΙΣΤΗΚΕ ΣΥΜΠΤΩΣΗ ΩΡΑΡΙΟΥ</h3>
+      <button type="button" onclick="closeConflictModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
+    </div>
+    <div class="modal-body">
+      <p style="margin-top:0;font-size:.86rem;color:#1e293b;font-weight:600;">
+        Η παραχώρηση που καταχωρείτε συμπίπτει χρονικά στον ίδιο χώρο με την εξής καταχώρηση:
+      </p>
+      <div id="conflictListBody"></div>
+      <p style="margin-bottom:0;font-size:.81rem;color:#475569;">
+        Αν επιλέξετε <strong>«Καταχώρηση με Επικάλυψη»</strong>, η καταχώρηση θα αποθηκευτεί κανονικά και θα εμφανίζεται με <strong>θαυμαστικό (<span class="cal-bang">!</span>)</strong> στο ημερολόγιο.
+      </p>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button type="button" onclick="closeConflictModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ / ΑΛΛΑΓΗ ΩΡΑΣ</button>
+      <button type="button" onclick="proceedWithOverlap()" style="background:#b91c1c;color:#fff;">ΚΑΤΑΧΩΡΗΣΗ ΜΕ ΕΠΙΚΑΛΥΨΗ (⚠️)</button>
     </div>
   </div>
 </div>
