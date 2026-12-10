@@ -306,7 +306,7 @@
         <div class="card">
           <h2 id="registryTitle">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
 
-          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ (ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΠΑΡΑΧΩΡΗΣΗΣ) -->
+          <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
           <div id="mayorViewWrap" style="display:none;"></div>
 
           <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ -->
@@ -338,7 +338,7 @@
       </div>
     </section>
 
-    <!-- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ (ΜΕ ΕΠΙΛΟΓΗ ΟΛΑ ΤΑ ΚΤΗΡΙΑ ΜΑΖΙ) -->
+    <!-- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ -->
     <section id="tCal" class="tab-sec">
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
@@ -362,23 +362,23 @@
       </div>
     </section>
 
-    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ ΣΕ ΑΝΤΙΔΗΜΑΡΧΟΥΣ + ΕΚΤΥΠΩΣΗ Α4 -->
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ + ΕΚΤΥΠΩΣΗ Α4 -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
-        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (ΟΡΑΤΗ ΣΤΟΥΣ ΔΙΑΧΕΙΡΙΣΤΕΣ) -->
+        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ -->
         <div class="card" id="mayorApptFormCard">
           <h2 id="mApptFormTitle">ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
           <div id="mApptOk" class="al al-ok"></div>
           <div id="mApptErr" class="al al-err"></div>
-          <form id="mayorApptForm">
+          <div id="mayorApptForm">
             <input type="hidden" id="edApptId" />
-            <div class="fg"><label>ΘΕΜΑ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ *</label><input type="text" id="maTitle" placeholder="π.χ. Συνάντηση με Σύλλογο Γονέων 2ου Δημοτικού" required /></div>
-            <div class="fg"><label>ΠΡΟΣΩΠΟ / ΦΟΡΕΑΣ / ΥΠΗΡΕΣΙΑ *</label><input type="text" id="maPerson" placeholder="π.χ. Πρόεδρος Συλλόγου / Αντιδήμαρχος" required /></div>
+            <div class="fg"><label>ΘΕΜΑ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ *</label><input type="text" id="maTitle" placeholder="π.χ. Συνάντηση με Σύλλογο Γονέων 2ου Δημοτικού" /></div>
+            <div class="fg"><label>ΠΡΟΣΩΠΟ / ΦΟΡΕΑΣ / ΥΠΗΡΕΣΙΑ *</label><input type="text" id="maPerson" placeholder="π.χ. Πρόεδρος Συλλόγου / Αντιδήμαρχος" /></div>
             <div class="fg"><label>ΤΟΠΟΘΕΣΙΑ / ΓΡΑΦΕΙΟ</label><input type="text" id="maLoc" placeholder="π.χ. Γραφείο Δημάρχου / Δημαρχείο" value="Γραφείο Δημάρχου" /></div>
-            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="maDate" required /></div>
+            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="maDate" /></div>
             <div class="r2 fg">
-              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="maStart" required></select></div>
-              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="maEnd" required></select></div>
+              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="maStart"></select></div>
+              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="maEnd"></select></div>
             </div>
             <div class="fg"><label>ΚΑΤΑΣΤΑΣΗ *</label>
               <select id="maStat">
@@ -388,9 +388,9 @@
               </select>
             </div>
             <div class="fg"><label>ΣΗΜΕΙΩΣΕΙΣ / ΤΗΛΕΦΩΝΟ</label><textarea id="maNotes" rows="2"></textarea></div>
-            <button type="submit" class="btn-p" id="saveApptBtn">ΑΠΟΘΗΚΕΥΣΗ ΡΑΝΤΕΒΟΥ</button>
+            <button type="button" class="btn-p" id="saveApptBtn" onclick="saveMayorAppointment()">ΑΠΟΘΗΚΕΥΣΗ ΡΑΝΤΕΒΟΥ</button>
             <button type="button" id="canApptBtn" style="display:none;width:100%;margin-top:6px;background:#e2e8f0" onclick="resetApptForm()">ΑΚΥΡΩΣΗ ΕΠΕΞΕΡΓΑΣΙΑΣ</button>
-          </form>
+          </div>
         </div>
 
         <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΑΝΑΘΕΣΕΙΣ & ΕΚΤΥΠΩΣΗ Α4 -->
@@ -408,7 +408,6 @@
             <div class="sbox"><strong id="maStEvs" style="color:var(--ok)">0</strong><span>ΕΚΔΗΛΩΣΕΙΣ ΚΤΗΡΙΩΝ</span></div>
           </div>
 
-          <!-- ΕΝΑΛΛΑΓΗ ΠΡΟΒΟΛΗΣ: ΛΙΣΤΑ / ΗΜΕΡΟΛΟΓΙΟ -->
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btnViewMList" class="btn-ed btn-sm" style="background:var(--p);color:#fff;" onclick="switchMayorCalMode('list')">📋 Συγκεντρωτική Λίστα</button>
@@ -425,7 +424,6 @@
             </div>
           </div>
 
-          <!-- ΠΡΟΒΟΛΗ ΛΙΣΤΑΣ ΠΡΟΓΡΑΜΜΑΤΟΣ -->
           <div id="mayorListWrap" style="overflow-x:auto;">
             <table>
               <thead>
@@ -442,7 +440,6 @@
             </table>
           </div>
 
-          <!-- ΠΡΟΒΟΛΗ ΜΗΝΙΑΙΟΥ ΗΜΕΡΟΛΟΓΙΟΥ -->
           <div id="mayorCalWrap" style="display:none;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
               <button type="button" class="btn-ed btn-sm" onclick="chMayorMonth(-1)">◀ ΠΡΟΗΓ.</button>
@@ -564,7 +561,7 @@
       </div>
     </section>
 
-    <!-- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ SUPER ADMIN 'admin') -->
+    <!-- ΧΡΗΣΤΕΣ -->
     <section id="tUsr" class="tab-sec">
       <div class="grid-2">
         <div class="card">
@@ -605,7 +602,7 @@
   </div>
 </div>
 
-<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΧΑΡΤΙΟΥ ΔΗΜΑΡΧΟΥ (A4 ΜΑΥΡΟ-ΛΕΥΚΟ ΜΕ ✔ / ✖) -->
+<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΧΑΡΤΙΟΥ ΔΗΜΑΡΧΟΥ -->
 <div id="printSheetModal" class="modal-bg" onclick="if(event.target===this) closePrintSheetModal()">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-head" style="background:#0f172a;">
@@ -672,7 +669,7 @@
   </div>
 </div>
 
-<!-- MODAL ΚΑΤΑΓΡΑΦΗΣ ΑΠΟΦΑΣΗΣ (ΕΓΚΡΙΣΗ / ΑΠΟΡΡΙΨΗ ΜΕ ΠΟΙΟΣ, ΠΟΤΕ & ΤΙ) -->
+<!-- MODAL ΚΑΤΑΓΡΑΦΗΣ ΑΠΟΦΑΣΗΣ -->
 <div id="decisionModal" class="modal-bg" onclick="if(event.target===this) closeDecisionModal()">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-head" id="decModalHead">
@@ -700,7 +697,7 @@
   </div>
 </div>
 
-<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ (ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΕΣ) -->
+<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ -->
 <div id="editBkModal" class="modal-bg" onclick="if(event.target===this) closeEditBkModal()">
   <div class="modal-box" style="max-width:540px;">
     <div class="modal-head" style="background:#0369a1;">
