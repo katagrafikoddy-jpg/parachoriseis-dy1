@@ -8,6 +8,7 @@ const firebaseConfig = {
   appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
   measurementId: "G-NDJ5EZ5MLT"
 };
+
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 db.enablePersistence().catch(() => {});
@@ -226,7 +227,7 @@ function getWeeklyDates(startStr, endStr) {
   return dates;
 }
 
-/* --- ΩΡΕΣ ΕΛΛΑΔΑΣ (24ΩΡΟ ΣΥΣΤΗΜΑ) --- */
+/* --- 24ΩΡΟ ΣΥΣΤΗΜΑ ΩΡΑΣ (00:00 - 23:45) --- */
 function formatTime24(t24) {
   if (!t24 || !t24.includes(':')) return t24 || '';
   const [hStr, mStr] = t24.split(':');
@@ -234,7 +235,7 @@ function formatTime24(t24) {
 }
 
 function buildTime24Options() {
-  let opts = '<option value="">-- Ώρα --</option>';
+  let opts = '<option value="">-- Ώρα (24ωρο) --</option>';
   for (let h = 0; h < 24; h++) {
     for (let m of ['00', '15', '30', '45']) {
       const val = `${String(h).padStart(2, '0')}:${m}`;
@@ -313,7 +314,6 @@ function startApp() {
   document.getElementById('appScreen').style.display = 'block';
   setSyncStatus(cloudConnected);
 
-  // ΜΟΝΟ ο super admin 'admin' (Γεωργίου Απόστολος) βλέπει την καρτέλα δημιουργίας/διαχείρισης χρηστών
   document.getElementById('btnTabUsr').style.display = isSuperAdmin() ? 'inline-block' : 'none';
   document.getElementById('btnTabBld').style.display = isAdm() ? 'inline-block' : 'none';
 
@@ -540,7 +540,43 @@ document.getElementById('chatSendForm').addEventListener('submit', async e => {
   inp.value = '';
 });
 
-/* --- ΣΥΖΗΤΗΣΗ ΕΞΕΛΙΞΗΣ ΠΑΡΑΧΩΡΗΣΗΣ (MODAL & ΕΝΣΩΜΑΤΩΜΕΝΗ ΔΗΜΑΡΧΟΥ) --- */
+/* --- ΙΣΤΟΡΙΚΟ ΑΛΛΑΓΩΝ & ΕΠΕΞΕΡΓΑΣΙΩΝ --- */
+function openHistoryModal(bkId) {
+  const bk = bookings.find(b => b.id === bkId);
+  if (!bk) return;
+
+  document.getElementById('histModalTitle').textContent = 'ΙΣΤΟΡΙΚΟ ΑΛΛΑΓΩΝ: ' + bk.applicant;
+  document.getElementById('histModalSummary').innerHTML =
+    `<strong>Κτήριο:</strong> ${bNameById(bk.buildingId)} | <strong>Ημ/νία & Ώρα:</strong> ${bk.date.split('-').reverse().join('/')} (${formatTime24(bk.startTime)} - ${formatTime24(bk.endTime)}) | <strong>Τρέχουσα Κατάσταση:</strong> ${bk.status}`;
+
+  const hist = Array.isArray(bk.editHistory) ? bk.editHistory : [];
+  const listEl = document.getElementById('histModalList');
+
+  if (!hist.length && !bk.decisionLog) {
+    listEl.innerHTML = '<div style="text-align:center;color:#64748b;padding:24px 0;font-size:.84rem;">Δεν έχουν πραγματοποιηθεί επεξεργασίες ή αλλαγές σε αυτή την καταχώρηση.</div>';
+  } else if (hist.length) {
+    listEl.innerHTML = hist.slice().reverse().map(h => `
+      <div class="hist-item">
+        <div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;">
+          <strong style="color:#0369a1;">👤 ${h.editor} (${h.role})</strong>
+          <span style="color:#64748b;font-size:.75rem;">🕒 ${h.time}</span>
+        </div>
+        <div style="color:#0f172a;font-weight:600;margin-bottom:3px;">${h.changes}</div>
+        ${h.note ? `<div style="color:#475569;font-size:.79rem;"><em>Σημείωμα: ${h.note}</em></div>` : ''}
+      </div>
+    `).join('');
+  } else {
+    listEl.innerHTML = `<div class="hist-item">${bk.decisionLog}</div>`;
+  }
+
+  document.getElementById('historyModal').style.display = 'flex';
+}
+
+function closeHistoryModal() {
+  document.getElementById('historyModal').style.display = 'none';
+}
+
+/* --- ΣΥΖΗΤΗΣΗ ΕΞΕΛΙΞΗΣ ΠΑΡΑΧΩΡΗΣΗΣ --- */
 function openBkThread(bkId) {
   const bk = bookings.find(b => b.id === bkId);
   if (!bk) return;
@@ -654,7 +690,7 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   ok.textContent = 'Ο κωδικός άλλαξε επιτυχώς!'; ok.style.display = 'block';
 });
 
-/* --- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΜΟΝΟ ΓΙΑ ΤΟΝ SUPER ADMIN 'admin') --- */
+/* --- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ SUPER ADMIN 'admin') --- */
 document.getElementById('usrForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!isSuperAdmin()) return alert('Μόνο ο κεντρικός διαχειριστής (admin) μπορεί να δημιουργεί χρήστες.');
@@ -819,8 +855,16 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
 
   const saveAction = async () => {
     const baseId = Date.now();
+    const stamp = nowStamp();
     const batch = db.batch();
-    const initDecision = st === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `Άμεση έγκριση από ${curUser.fullName} (${curUser.role}) στις ${nowStamp()}` : '';
+    const initDecision = st === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `Άμεση έγκριση από ${curUser.fullName} (${curUser.role}) στις ${stamp}` : '';
+    const initHistory = [{
+      editor: curUser.fullName,
+      role: curUser.role,
+      time: stamp,
+      changes: `Αρχική καταχώρηση (${st})`,
+      note: ''
+    }];
 
     targetDates.forEach((dt, idx) => {
       const newId = baseId + idx;
@@ -839,6 +883,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
         createdBy: curUser.fullName,
         uName: curUser.username,
         decisionLog: initDecision,
+        editHistory: initHistory,
         comments: []
       };
       batch.set(db.collection('bookings').doc(String(newId)), item);
@@ -877,7 +922,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
   await saveAction();
 });
 
-/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ (ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΕΣ) --- */
+/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ (ΜΟΝΟ ΔΙΑΧΕΙΡΙΣΤΕΣ) ΜΕ ΑΥΤΟΜΑΤΗ ΚΑΤΑΓΡΑΦΗ ΑΛΛΑΓΩΝ --- */
 function openEditBkModal(id) {
   if (!isAdm()) return;
   const it = bookings.find(b => b.id === id);
@@ -938,9 +983,6 @@ async function saveEditedBooking() {
   if (newStart >= newEnd) {
     return alert('Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.');
   }
-  if (!reason) {
-    return alert('Παρακαλώ γράψτε την αιτιολογία της αλλαγής.');
-  }
 
   const applyAll = it.seriesId &&
     document.getElementById('edBkSeriesWrap').style.display === 'block' &&
@@ -948,13 +990,34 @@ async function saveEditedBooking() {
 
   const targets = applyAll ? bookings.filter(b => b.seriesId === it.seriesId) : [it];
 
+  // Αυτόματη ανίχνευση όλων των πεδίων που άλλαξαν
+  const diffs = [];
+  if (it.buildingId !== newBld) diffs.push(`Κτήριο: «${bNameById(it.buildingId)}» → «${bNameById(newBld)}»`);
+  if (it.applicant !== newApp) diffs.push(`Φορέας: «${it.applicant}» → «${newApp}»`);
+  if (it.purpose !== newPurp) diffs.push(`Σκοπός: «${it.purpose}» → «${newPurp}»`);
+  if (!applyAll && it.date !== newDate) diffs.push(`Ημ/νία: ${it.date.split('-').reverse().join('/')} → ${newDate.split('-').reverse().join('/')}`);
+  if (it.startTime !== newStart || it.endTime !== newEnd) diffs.push(`Ώρα: ${formatTime24(it.startTime)}-${formatTime24(it.endTime)} → ${formatTime24(newStart)}-${formatTime24(newEnd)}`);
+  if (it.status !== newStat) diffs.push(`Κατάσταση: ${it.status} → ${newStat}`);
+  if ((it.protocol || '-') !== newProt) diffs.push(`Πρωτόκολλο: ${it.protocol || '-'} → ${newProt}`);
+  if ((it.notes || '') !== newNote) diffs.push(`Ενημέρωση παρατηρήσεων`);
+
+  const changeSummary = diffs.length ? diffs.join(' | ') : 'Επιβεβαίωση / μικροδιόρθωση στοιχείων';
+
   const executeEdit = async () => {
     const stamp = nowStamp();
-    const statusChangedTxt = it.status !== newStat ? ` (Κατάσταση: ${it.status} → ${newStat})` : '';
-    const editLog = `[ΕΠΕΞΕΡΓΑΣΙΑ${statusChangedTxt}] Από: ${curUser.fullName} (${curUser.role}) • Πότε: ${stamp} • Σημείωμα: ${reason}`;
+    const editLog = `[ΕΠΕΞΕΡΓΑΣΙΑ] Από: ${curUser.fullName} (${curUser.role}) • Πότε: ${stamp} • Τι άλλαξε: ${changeSummary}${reason ? ' • Σημείωμα: ' + reason : ''}`;
 
     const batch = db.batch();
     targets.forEach(t => {
+      const updatedHistory = Array.isArray(t.editHistory) ? [...t.editHistory] : [];
+      updatedHistory.push({
+        editor: curUser.fullName,
+        role: curUser.role,
+        time: stamp,
+        changes: changeSummary,
+        note: reason
+      });
+
       const updatedComments = Array.isArray(t.comments) ? [...t.comments] : [];
       updatedComments.push({
         id: Date.now() + Math.floor(Math.random() * 1000),
@@ -962,7 +1025,7 @@ async function saveEditedBooking() {
         sender: curUser.fullName,
         role: curUser.role,
         time: stamp,
-        text: `Επεξεργασία καταχώρησης${statusChangedTxt}: ${reason}`
+        text: `Επεξεργασία καταχώρησης (${changeSummary})${reason ? ' — ' + reason : ''}`
       });
 
       batch.update(db.collection('bookings').doc(String(t.id)), {
@@ -976,6 +1039,7 @@ async function saveEditedBooking() {
         protocol: newProt,
         notes: newNote,
         decisionLog: editLog,
+        editHistory: updatedHistory,
         comments: updatedComments
       });
     });
@@ -1072,7 +1136,6 @@ async function confirmDecision() {
   }
 
   const executeDecision = async () => {
-    // Εφέ απομάκρυνσης κάρτας ("σαν συννεφάκι") αν βρισκόμαστε στην προβολή Δημάρχου
     const splitEl = document.getElementById('mayorFocusSplit');
     if (isMayor() && splitEl) {
       splitEl.classList.add('cloud-out');
@@ -1084,6 +1147,15 @@ async function confirmDecision() {
 
     const batch = db.batch();
     targets.forEach(t => {
+      const updatedHistory = Array.isArray(t.editHistory) ? [...t.editHistory] : [];
+      updatedHistory.push({
+        editor: curUser.fullName,
+        role: curUser.role,
+        time: stamp,
+        changes: `Κατάσταση: ${t.status} → ${newStatus}`,
+        note: noteTxt
+      });
+
       const updatedComments = Array.isArray(t.comments) ? [...t.comments] : [];
       updatedComments.push({
         id: Date.now() + Math.floor(Math.random() * 1000),
@@ -1096,6 +1168,7 @@ async function confirmDecision() {
       batch.update(db.collection('bookings').doc(String(t.id)), {
         status: newStatus,
         decisionLog: fullRecord,
+        editHistory: updatedHistory,
         comments: updatedComments
       });
     });
@@ -1156,7 +1229,7 @@ async function mayorStepCard(delta) {
 }
 
 function renderBookings() {
-  // 1. ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ: ΜΙΑ-ΜΙΑ ΕΚΚΡΕΜΟΤΗΤΑ ΜΕ ΑΝΑΛΥΤΙΚΑ ΣΤΟΙΧΕΙΑ & ΔΙΠΛΑ ΣΥΖΗΤΗΣΗ
+  // 1. ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ
   if (isMayor()) {
     const pendingList = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ');
     const container = document.getElementById('mayorViewWrap');
@@ -1180,7 +1253,6 @@ function renderBookings() {
     const overlaps = getOverlapsForBooking(b);
     const comments = Array.isArray(b.comments) ? b.comments : [];
 
-    // Διάστημα σειράς αν είναι ετήσια παραχώρηση
     let durationText = `${b.date.split('-').reverse().join('/')} • Ώρες: ${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`;
     if (b.seriesId) {
       const seriesItems = bookings.filter(x => x.seriesId === b.seriesId).sort((x, y) => x.date.localeCompare(y.date));
@@ -1220,7 +1292,6 @@ function renderBookings() {
       </div>
 
       <div class="mayor-split cloud-in" id="mayorFocusSplit">
-        <!-- ΑΡΙΣΤΕΡΑ: ΑΝΑΛΥΤΙΚΗ ΚΑΡΤΑ ΑΙΤΗΜΑΤΟΣ -->
         <div class="m-focus-card" style="${overlaps.length ? 'border-top-color:#dc2626;' : 'border-top-color:#15803d;'}">
           <div>
             ${conflictBanner}
@@ -1266,7 +1337,6 @@ function renderBookings() {
           </div>
         </div>
 
-        <!-- ΔΕΞΙΑ: ΣΥΖΗΤΗΣΗ & ΣΧΟΛΙΑ ΤΗΣ ΣΥΓΚΕΚΡΙΜΕΝΗΣ ΠΑΡΑΧΩΡΗΣΗΣ -->
         <div class="m-side-chat">
           <div>
             <h3>💬 Συζήτηση & Παρατηρήσεις Αιτήματος (${comments.length})</h3>
@@ -1299,12 +1369,20 @@ function renderBookings() {
     const overlaps = getOverlapsForBooking(b);
     const cfTag = overlaps.length ? `<span class="tag-cf" title="Συμπίπτει με: ${overlaps.map(o => o.applicant).join(', ')}">⚠️ ΕΠΙΚΑΛΥΨΗ</span>` : '';
     const cCount = Array.isArray(b.comments) ? b.comments.length : 0;
-    const decHtml = b.decisionLog ? `<div style="font-size:.71rem;color:#475569;margin-top:4px;background:#f8fafc;padding:4px 6px;border-radius:4px;border-left:2px solid #94a3b8;">${b.decisionLog}</div>` : '';
+    const hCount = Array.isArray(b.editHistory) ? b.editHistory.length : 0;
+
+    const histBtn = (hCount > 0 || b.decisionLog)
+      ? `<br><button type="button" class="btn-hist btn-sm" onclick="openHistoryModal(${b.id})" title="Πατήστε για να δείτε ποιος έκανε αλλαγές και τι άλλαξε">📝 Ιστορικό (${hCount || 1})</button>`
+      : '';
+    const decHtml = b.decisionLog
+      ? `<div style="font-size:.71rem;color:#475569;margin-top:4px;background:#f8fafc;padding:4px 6px;border-radius:4px;border-left:2px solid #94a3b8;">${b.decisionLog}</div>`
+      : '';
+
     const chatBtn = `<button class="btn-chat btn-sm" onclick="openBkThread(${b.id})">Συζήτηση (${cCount})</button> `;
     let act = isAdm()
       ? `${chatBtn}<button class="btn-ed btn-sm" onclick="openEditBkModal(${b.id})">Επεξ.</button> ${b.status !== 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `<button class="btn-ok btn-sm" onclick="openDecisionModal(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔</button> ` : ''}${b.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' ? `<button class="btn-del btn-sm" onclick="openDecisionModal(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖</button> ` : ''}<button class="btn-del btn-sm" onclick="delBk(${b.id})">Διαγρ.</button>`
       : `${chatBtn}${b.uName === curUser.username && b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? `<button class="btn-del btn-sm" onclick="delBk(${b.id})">Ακύρωση</button>` : ''}`;
-    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b>${yrTag}${cfTag}<br><small>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small></td><td><span class="badge ${cls}">${b.status}</span>${decHtml}</td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
+    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b>${yrTag}${cfTag}<br><small>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small></td><td><span class="badge ${cls}">${b.status}</span>${histBtn}${decHtml}</td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 }
 
