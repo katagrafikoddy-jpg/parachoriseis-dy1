@@ -127,7 +127,7 @@
       border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
     }
 
-    /* ΣΥΜΠΑΓΕΣ & ΑΠΟΛΥΤΑ ΣΥΜΜΕΤΡΙΚΟ ΗΜΕΡΟΛΟΓΙΟ (ΚΤΗΡΙΩΝ & ΔΗΜΑΡΧΟΥ) */
+    /* ΣΥΜΠΑΓΕΣ & ΑΠΟΛΥΤΑ ΣΥΜΜΕΤΡΙΚΟ ΗΜΕΡΟΛΟΓΙΟ */
     .cal-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -338,18 +338,18 @@
     <div><h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1><small>ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ, ΠΑΡΑΧΩΡΗΣΕΩΝ ΚΤΗΡΙΩΝ & ΠΡΟΓΡΑΜΜΑΤΟΣ ΔΗΜΑΡΧΟΥ</small></div>
     <div class="user-bar">
       <span class="user-pill" id="uBadge"></span>
-      <button class="btn-ac btn-sm" onclick="exportCSV()">ΕΞΑΓΩΓΗ EXCEL</button>
+      <button class="btn-ac btn-sm" id="btnExportCsv" onclick="exportCSV()">ΕΞΑΓΩΓΗ EXCEL</button>
       <button class="btn-out btn-sm" onclick="logout()">ΕΞΟΔΟΣ</button>
     </div>
   </header>
 
   <nav class="nav-tabs">
     <button class="tab-btn active" id="btnTabBook" onclick="goTab('tBook',this)">ΑΙΤΗΜΑΤΑ & ΜΗΤΡΩΟ</button>
-    <button class="tab-btn" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
+    <button class="tab-btn" id="btnTabCal" onclick="goTab('tCal',this)">ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ</button>
     <button class="tab-btn" id="btnTabMayorCal" onclick="goTab('tMayorCal',this)">ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</button>
     <button class="tab-btn" id="btnTabChat" onclick="goTab('tChat',this)">ΕΠΙΚΟΙΝΩΝΙΑ ΜΕΛΩΝ</button>
     <button class="tab-btn" id="btnTabBld" onclick="goTab('tBld',this)">ΔΙΑΧΕΙΡΙΣΗ ΚΤΗΡΙΩΝ</button>
-    <button class="tab-btn" onclick="goTab('tProf',this)">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</button>
+    <button class="tab-btn" id="btnTabProf" onclick="goTab('tProf',this)">ΤΟ ΠΡΟΦΙΛ ΜΟΥ</button>
     <button class="tab-btn" id="btnTabUsr" onclick="goTab('tUsr',this)">ΧΡΗΣΤΕΣ</button>
   </nav>
 
@@ -404,7 +404,7 @@
           <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
           <div id="mayorViewWrap" style="display:none;"></div>
 
-          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ΔΙΑΧΕΙΡΙΣΤΗ / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ -->
+          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ADMIN / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ / ΣΧΟΛΙΚΗΣ ΕΠΙΤΡΟΠΗΣ -->
           <div id="standardRegistryWrap">
             <div class="stats">
               <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
@@ -458,10 +458,10 @@
       </div>
     </section>
 
-    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ + ΕΚΤΥΠΩΣΗ Α4 -->
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ (ΜΟΝΟ ΓΙΑ ADMIN & ΡΟΛΟ ΔΙΑΧΕΙΡΙΣΤΗ) -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
-        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (Η ΩΡΑ ΕΙΝΑΙ ΠΡΟΑΙΡΕΤΙΚΗ ΓΙΑ ΝΑ ΤΗΝ ΟΡΙΣΕΙ Ο ΔΗΜΑΡΧΟΣ) -->
+        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ -->
         <div class="card" id="mayorApptFormCard">
           <h2 id="mApptFormTitle">ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
           <div id="mApptOk" class="al al-ok"></div>
@@ -492,7 +492,7 @@
         <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΑΝΑΘΕΣΕΙΣ & ΕΚΤΥΠΩΣΗ Α4 -->
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid var(--bg);padding-bottom:10px;margin-bottom:14px;">
-            <h2 id="mayorSchedTitle" style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΕΠΙΣΚΕΨΕΙΣ</h2>
+            <h2 id="mayorSchedTitle" style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               <button type="button" id="btnPrintMayorSheet" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal()">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ (✔ / ✖)</button>
             </div>
@@ -512,7 +512,6 @@
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <select id="fltApptType" style="width:auto;font-size:.8rem;" onchange="renderMayorSchedule()">
                 <option value="ALL">Όλα (Ραντεβού + Εκδηλώσεις Κτηρίων)</option>
-                <option value="MY_ASSIGNED">Μόνο οι Ανάθεσεις Επίσκεψής μου</option>
                 <option value="APPT_ONLY">Μόνο Ραντεβού & Υποχρεώσεις</option>
                 <option value="PEND_ONLY">Μόνο Ραντεβού Προς Έγκριση</option>
                 <option value="EV_ONLY">Μόνο Εκδηλώσεις Κτηρίων</option>
@@ -657,7 +656,7 @@
       </div>
     </section>
 
-    <!-- ΧΡΗΣΤΕΣ -->
+    <!-- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ ADMIN) -->
     <section id="tUsr" class="tab-sec">
       <div class="grid-2">
         <div class="card">
@@ -670,9 +669,10 @@
             <div class="fg"><label>ΡΟΛΟΣ *</label>
               <select id="nuRole">
                 <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
+                <option value="Σχολικές Επιτροπές">Σχολικές Επιτροπές (Υποβολή & Διαχείριση Δικών τους Αιτημάτων)</option>
                 <option value="Αντιδήμαρχος">Αντιδήμαρχος (Υποβολή & Διαχείριση Δικών του Αιτημάτων)</option>
-                <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις & Αναθέσεις)</option>
-                <option value="Διαχειριστής">Διαχειριστής (Διαχείριση Παραχωρήσεων)</option>
+                <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις Αιτημάτων & Αναθέσεις)</option>
+                <option value="Διαχειριστής">Διαχειριστής (Μόνο Πρόγραμμα & Ραντεβού Δημάρχου)</option>
               </select>
             </div>
             <button type="submit" class="btn-p">ΔΗΜΙΟΥΡΓΙΑ</button>
@@ -793,7 +793,7 @@
   </div>
 </div>
 
-<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ (ΔΙΑΧΕΙΡΙΣΤΕΣ & ΑΝΤΙΔΗΜΑΡΧΟΙ ΓΙΑ ΤΑ ΔΙΚΑ ΤΟΥΣ) -->
+<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ -->
 <div id="editBkModal" class="modal-bg" onclick="if(event.target===this) closeEditBkModal()">
   <div class="modal-box" style="max-width:540px;">
     <div class="modal-head" style="background:#0369a1;">
