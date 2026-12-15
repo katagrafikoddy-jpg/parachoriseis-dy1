@@ -8,7 +8,6 @@ const firebaseConfig = {
   appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
   measurementId: "G-NDJ5EZ5MLT"
 };
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 db.enablePersistence().catch(() => {});
@@ -62,7 +61,6 @@ const isDeputyMayor = () => curUser && curUser.role === 'Αντιδήμαρχο�
 const canApprove = () => isAdm() || isMayor();
 const canSeeMayorProgram = () => isAdm() || isMayor() || isDeputyMayor();
 
-// Ο Διαχειριστής επεξεργάζεται τα πάντα· ο Αντιδήμαρχος επεξεργάζεται ΜΟΝΟ τα δικά του εκκρεμή αιτήματα
 function canEditBooking(b) {
   if (!curUser || !b) return false;
   if (isAdm()) return true;
@@ -95,11 +93,9 @@ function initFirebaseSync() {
       for (const u of DEF_U) await db.collection('users').doc(u.username).set(u);
       return;
     }
-    users = snap.docs.map(d => d.data());
-    if (!users.some(u => u.username === 'dimarchos')) {
-      const mDef = DEF_U.find(u => u.username === 'dimarchos');
-      if (mDef) await db.collection('users').doc('dimarchos').set(mDef);
-    }
+    // Αποθηκεύουμε και το πραγματικό docId κάθε χρήστη για σίγουρη διαγραφή
+    users = snap.docs.map(d => ({ ...d.data(), _docId: d.id }));
+
     if (curUser) {
       const updated = users.find(u => u.username === curUser.username);
       if (updated) {
@@ -358,15 +354,12 @@ document.getElementById('loginForm').addEventListener('submit', async e => {
   try {
     let found = users.find(x => String(x.username).trim().toLowerCase() === u);
     if (!found) {
-      const docSnap = await db.collection('users').doc(u).get();
-      if (docSnap.exists) {
-        found = docSnap.data();
-      } else {
-        const defMatch = DEF_U.find(x => x.username === u);
-        if (defMatch) {
-          for (const defU of DEF_U) await db.collection('users').doc(defU.username).set(defU);
-          found = defMatch;
-        }
+      const qSnap = await db.collection('users').where('username', '==', u).get();
+      if (!qSnap.empty) {
+        found = { ...qSnap.docs[0].data(), _docId: qSnap.docs[0].id };
+      } else if (u === 'admin') {
+        await db.collection('users').doc('admin').set(DEF_U[0]);
+        found = { ...DEF_U[0], _docId: 'admin' };
       }
     }
 
@@ -698,7 +691,6 @@ function renderMayorSchedule() {
 
   const deps = getDeputyMayors();
 
-  // 1. Πίνακας Συγκεντρωτικής Λίστας
   document.getElementById('mayorScheduleTbl').innerHTML = filtered.length ? filtered.map(item => {
     const isAppt = item.kind === 'APPT';
     const typeTag = isAppt
@@ -749,7 +741,6 @@ function renderMayorSchedule() {
     `;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;">Δεν υπάρχουν καταχωρημένα ραντεβού ή εκδηλώσεις για αυτή την επιλογή.</td></tr>';
 
-  // 2. Μηνιαίο Ημερολόγιο Δημάρχου (Συμπαγή & Ομοιόμορφα Κελιά 86px)
   const y = mayorCalDate.getFullYear(), m = mayorCalDate.getMonth();
   const mn = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
   document.getElementById('mCalLbl').textContent = mn[m] + ' ' + y;
@@ -775,7 +766,7 @@ function renderMayorSchedule() {
   document.getElementById('mCalGrid').innerHTML = h;
 }
 
-/* --- ΕΚΤΥΠΩΣΙΜΟ ΦΥΛΛΟ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ (Α4 ΜΑΥΡΟ-ΛΕΥΚΟ ΜΕ ✔ / ✖ & ΠΕΔΙΟ ΩΡΑΣ) --- */
+/* --- ΕΚΤΥΠΩΣΙΜΟ ΦΥΛΛΟ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ --- */
 function openPrintSheetModal() {
   document.getElementById('printSheetModal').style.display = 'flex';
 }
@@ -1255,25 +1246,56 @@ document.getElementById('passForm').addEventListener('submit', async e => {
   ok.textContent = 'Ο κωδικός άλλαξε επιτυχώς!'; ok.style.display = 'block';
 });
 
-/* --- ΧΡΗΣΤΕΣ --- */
+/* --- ΧΡΗΣΤΕΣ (ΔΗΜΙΟΥΡΓΙΑ & ΟΡΙΣΤΙΚΗ ΔΙΑΓΡΑΦΗ) --- */
 document.getElementById('usrForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!isSuperAdmin()) return alert('Μόνο ο κεντρικός διαχειριστής (admin) μπορεί να δημιουργεί χρήστες.');
   const un = document.getElementById('nuUser').value.trim().toLowerCase();
-  if (users.some(u => u.username.toLowerCase() === un)) return alert('Το username υπάρχει ήδη.');
-  await db.collection('users').doc(un).set({
-    fullName: document.getElementById('nuName').value.trim(), username: un,
-    password: document.getElementById('nuPass').value.trim(), role: document.getElementById('nuRole').value,
-    department: '', email: '', phone: ''
-  });
+  if (!un) return;
+  if (users.some(u => String(u.username).trim().toLowerCase() === un)) {
+    return alert('Το username υπάρχει ήδη.');
+  }
+  const newUserObj = {
+    fullName: document.getElementById('nuName').value.trim(),
+    username: un,
+    password: document.getElementById('nuPass').value.trim(),
+    role: document.getElementById('nuRole').value,
+    department: '',
+    email: '',
+    phone: ''
+  };
+  await db.collection('users').doc(un).set(newUserObj);
   e.target.reset();
-  const ok = document.getElementById('uOk'); ok.textContent = 'Ο χρήστης δημιουργήθηκε.'; ok.style.display = 'block';
+  const ok = document.getElementById('uOk');
+  ok.textContent = 'Ο χρήστης δημιουργήθηκε.';
+  ok.style.display = 'block';
+  setTimeout(() => { ok.style.display = 'none'; }, 3000);
 });
 
 async function delUser(un) {
   if (!isSuperAdmin()) return;
-  if (un === 'admin' || !confirm('Διαγραφή χρήστη;')) return;
-  await db.collection('users').doc(un).delete();
+  const targetUn = String(un).trim().toLowerCase();
+  if (targetUn === 'admin') return;
+  if (!confirm(`Οριστική διαγραφή του χρήστη "${targetUn}";`)) return;
+
+  try {
+    // 1. Διαγραφή απευθείας με document ID = username
+    await db.collection('users').doc(targetUn).delete();
+
+    // 2. Διαγραφή τυχόν εγγράφων που έχουν αποθηκευτεί με τυχαίο Firestore ID
+    const qSnap = await db.collection('users').where('username', '==', un).get();
+    for (const d of qSnap.docs) {
+      await db.collection('users').doc(d.id).delete();
+    }
+
+    // 3. Άμεση ενημέρωση της λίστας στην οθόνη
+    users = users.filter(u => String(u.username).trim().toLowerCase() !== targetUn);
+    renderUsers();
+    renderChatUI();
+  } catch (ex) {
+    console.error('Delete User Error:', ex);
+    alert('Σφάλμα κατά τη διαγραφή του χρήστη: ' + ex.message);
+  }
 }
 
 function toggleUserPw(un, pw) {
@@ -1296,9 +1318,11 @@ function renderUsers() {
   }
 
   document.getElementById('usrTbl').innerHTML = users.map(u => {
-    const passCell = `<td><span class="pw-pill" id="pw_cell_${u.username}" data-shown="0">••••••</span> <button type="button" class="btn-ed btn-sm" onclick="toggleUserPw('${u.username}','${String(u.password).replace(/'/g, "\\'")}')">👁</button></td>`;
-    const delBtn = u.username !== 'admin'
-      ? `<button class="btn-del btn-sm" onclick="delUser('${u.username}')">Διαγραφή</button>`
+    const safeUn = String(u.username).replace(/'/g, "\\'");
+    const safePw = String(u.password).replace(/'/g, "\\'");
+    const passCell = `<td><span class="pw-pill" id="pw_cell_${u.username}" data-shown="0">••••••</span> <button type="button" class="btn-ed btn-sm" onclick="toggleUserPw('${safeUn}','${safePw}')">👁</button></td>`;
+    const delBtn = String(u.username).trim().toLowerCase() !== 'admin'
+      ? `<button type="button" class="btn-del btn-sm" onclick="delUser('${safeUn}')">Διαγραφή</button>`
       : '-';
     return `<tr><td><b>${u.fullName}</b></td><td>${u.username}</td><td>${u.role}</td>${passCell}<td>${delBtn}</td></tr>`;
   }).join('');
@@ -1495,7 +1519,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
   await saveAction();
 });
 
-/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ (ΔΙΑΧΕΙΡΙΣΤΕΣ ΓΙΑ ΟΛΑ / ΑΝΤΙΔΗΜΑΡΧΟΙ ΜΟΝΟ ΓΙΑ ΤΑ ΔΙΚΑ ΤΟΥΣ) --- */
+/* --- ΕΠΕΞΕΡΓΑΣΙΑ ΠΑΡΑΧΩΡΗΣΗΣ --- */
 function openEditBkModal(id) {
   const it = bookings.find(b => b.id === id);
   if (!it || !canEditBooking(it)) return;
@@ -1976,7 +2000,7 @@ function renderBookings() {
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 }
 
-/* --- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ (ΣΥΜΠΑΓΗ ΚΕΛΙΑ 86px + ΣΥΝΝΕΦΑΚΙ) --- */
+/* --- ΗΜΕΡΟΛΟΓΙΟ ΚΤΗΡΙΟΥ --- */
 function chMonth(d) { calDate.setMonth(calDate.getMonth() + d); renderCal(); }
 
 function showTooltip(e, id) {
