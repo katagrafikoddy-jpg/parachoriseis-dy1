@@ -458,10 +458,10 @@
       </div>
     </section>
 
-    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ (ΜΟΝΟ ΓΙΑ ADMIN & ΡΟΛΟ ΔΙΑΧΕΙΡΙΣΤΗ) -->
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ (ADMIN, ΔΙΑΧΕΙΡΙΣΤΗΣ & ΔΗΜΑΡΧΟΣ) -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
-        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ -->
+        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (ADMIN & ΔΙΑΧΕΙΡΙΣΤΗΣ) -->
         <div class="card" id="mayorApptFormCard">
           <h2 id="mApptFormTitle">ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
           <div id="mApptOk" class="al al-ok"></div>
@@ -671,7 +671,7 @@
                 <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
                 <option value="Σχολικές Επιτροπές">Σχολικές Επιτροπές (Υποβολή & Διαχείριση Δικών τους Αιτημάτων)</option>
                 <option value="Αντιδήμαρχος">Αντιδήμαρχος (Υποβολή & Διαχείριση Δικών του Αιτημάτων)</option>
-                <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις Αιτημάτων & Αναθέσεις)</option>
+                <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις Αιτημάτων, Ραντεβού & Αναθέσεις)</option>
                 <option value="Διαχειριστής">Διαχειριστής (Μόνο Πρόγραμμα & Ραντεβού Δημάρχου)</option>
               </select>
             </div>
@@ -695,6 +695,41 @@
         </div>
       </div>
     </section>
+  </div>
+</div>
+
+<!-- MODAL ΕΓΚΡΙΣΗΣ ΡΑΝΤΕΒΟΥ ΑΠΟ ΔΗΜΑΡΧΟ (ΜΕ ΟΡΙΣΜΟ ΗΜΕΡΟΜΗΝΙΑΣ & ΩΡΑΣ) -->
+<div id="apptDecisionModal" class="modal-bg" onclick="if(event.target===this) closeApptDecisionModal()">
+  <div class="modal-box" style="max-width:480px;">
+    <div class="modal-head" style="background:#15803d;">
+      <h3>✔ ΕΓΚΡΙΣΗ ΡΑΝΤΕΒΟΥ & ΟΡΙΣΜΟΣ ΗΜΕΡΟΜΗΝΙΑΣ / ΩΡΑΣ</h3>
+      <button type="button" onclick="closeApptDecisionModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
+    </div>
+    <div class="modal-body">
+      <div class="dec-box" id="apptDecMeta"></div>
+      <div class="fg">
+        <label>ΗΜΕΡΟΜΗΝΙΑ ΡΑΝΤΕΒΟΥ *</label>
+        <input type="date" id="apptDecDate" required />
+      </div>
+      <div class="r2 fg">
+        <div>
+          <label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label>
+          <select id="apptDecStart" required></select>
+        </div>
+        <div>
+          <label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label>
+          <select id="apptDecEnd" required></select>
+        </div>
+      </div>
+      <div class="fg" style="margin-bottom:0;">
+        <label>ΣΗΜΕΙΩΣΗ / ΟΔΗΓΙΑ ΔΗΜΑΡΧΟΥ (ΠΡΟΑΙΡΕΤΙΚΟ)</label>
+        <input type="text" id="apptDecNote" placeholder="π.χ. Να ενημερωθεί ο ενδιαφερόμενος / Να παρευρεθεί ο Αντιδήμαρχος" />
+      </div>
+    </div>
+    <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
+      <button type="button" onclick="closeApptDecisionModal()" style="background:#e2e8f0;color:#334155;">ΑΚΥΡΩΣΗ</button>
+      <button type="button" onclick="confirmApptApproval()" class="btn-p" style="width:auto;background:#15803d;">✔ ΕΠΙΒΕΒΑΙΩΣΗ & ΟΡΙΣΜΟΣ ΩΡΑΣ</button>
+    </div>
   </div>
 </div>
 
