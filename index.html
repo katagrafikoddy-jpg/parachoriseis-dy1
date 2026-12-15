@@ -127,28 +127,123 @@
       border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; margin-bottom:10px;
     }
 
-    /* ΗΜΕΡΟΛΟΓΙΟ & ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ */
-    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
-    .cal-dn { text-align:center; font-weight:700; font-size:.76rem; color:var(--mut); padding:6px 0; background:#f8fafc; border-radius:4px; }
-    .cal-c { min-height:94px; border:1px solid #e2e8f0; border-radius:6px; padding:6px; background:#fff; font-size:.76rem; }
-    .cal-c.emp { background:#f8fafc; border-color:transparent; }
-    .cal-c.tod { border:2px solid var(--p); }
-    .cal-ev {
-      background:#e0f2fe; color:#0c4a6e; border-left:3px solid var(--p);
-      padding:3px 5px; border-radius:4px; margin-top:3px; font-size:.72rem;
-      overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-      cursor:pointer; transition:transform .12s, box-shadow .12s;
+    /* ΣΥΜΠΑΓΕΣ & ΑΠΟΛΥΤΑ ΣΥΜΜΕΤΡΙΚΟ ΗΜΕΡΟΛΟΓΙΟ (ΚΤΗΡΙΩΝ & ΔΗΜΑΡΧΟΥ) */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: 28px repeat(6, 86px);
+      gap: 5px;
     }
-    .cal-ev:hover { transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,.12); }
-    .cal-ev.pend { background:#fef3c7; color:#78350f; border-left-color:#d97706; }
-    .cal-ev.appt { background:#f3e8ff; color:#581c87; border-left-color:#7e22ce; }
+    .cal-dn {
+      text-align: center;
+      font-weight: 700;
+      font-size: .74rem;
+      color: var(--mut);
+      padding: 6px 0;
+      background: #f8fafc;
+      border-radius: 4px;
+      height: 28px;
+      line-height: 16px;
+    }
+    .cal-c {
+      height: 86px;
+      min-height: 86px;
+      max-height: 86px;
+      min-width: 0;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 5px;
+      background: #fff;
+      font-size: .73rem;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cal-c.emp {
+      background: #f8fafc;
+      border-color: transparent;
+    }
+    .cal-c.tod {
+      border: 2px solid var(--p);
+      background: #f8fafc;
+    }
+    .cal-day-hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+      flex-shrink: 0;
+      line-height: 1;
+    }
+    .cal-day-hd b {
+      font-size: .75rem;
+      color: #1e293b;
+    }
+    .cal-day-cnt {
+      font-size: .62rem;
+      font-weight: 700;
+      color: #475569;
+      background: #e2e8f0;
+      padding: 0 4px;
+      border-radius: 6px;
+    }
+    .cal-ev-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .cal-ev-list::-webkit-scrollbar {
+      width: 3px;
+    }
+    .cal-ev-list::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    .cal-ev {
+      background: #e0f2fe;
+      color: #0c4a6e;
+      border-left: 3px solid var(--p);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: .68rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .cal-ev:hover {
+      filter: brightness(0.95);
+    }
+    .cal-ev.pend {
+      background: #fef3c7;
+      color: #78350f;
+      border-left-color: #d97706;
+    }
+    .cal-ev.appt {
+      background: #f3e8ff;
+      color: #581c87;
+      border-left-color: #7e22ce;
+    }
     .cal-ev.conflict {
-      border:1px solid #dc2626; border-left:4px solid #dc2626;
-      background:#fef2f2; color:#991b1b; font-weight:600;
+      border: 1px solid #dc2626;
+      border-left: 3px solid #dc2626;
+      background: #fef2f2;
+      color: #991b1b;
+      font-weight: 700;
     }
     .cal-bang {
-      display:inline-block; background:#dc2626; color:#fff; font-weight:800;
-      padding:0 4px; border-radius:3px; margin-right:3px; font-size:.68rem;
+      display: inline-block;
+      background: #dc2626;
+      color: #fff;
+      font-weight: 800;
+      padding: 0 3px;
+      border-radius: 2px;
+      margin-right: 2px;
+      font-size: .62rem;
     }
 
     /* ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ */
@@ -285,8 +380,8 @@
             </div>
 
             <div class="r2 fg">
-              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ: 00:00 - 23:45) *</label><select id="bkStart" required></select></div>
-              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ: 00:00 - 23:45) *</label><select id="bkEnd" required></select></div>
+              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="bkStart" required></select></div>
+              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="bkEnd" required></select></div>
             </div>
             <div class="r2 fg">
               <div><label>ΠΡΩΤΟΚΟΛΛΟ / ΑΔΑ</label><input type="text" id="bkProt" placeholder="π.χ. 14210/2026" /></div>
@@ -357,6 +452,7 @@
           <span><span class="badge st-ok" style="padding:1px 6px;">■</span> Εγκεκριμένη</span>
           <span><span class="badge st-p" style="padding:1px 6px;">■</span> Σε Εκκρεμότητα</span>
           <span><span class="cal-bang">!</span> Σύμπτωση ωραρίου στον ίδιο χώρο</span>
+          <span style="color:#64748b;">• Περάστε το ποντίκι πάνω σε καταχώρηση για πλήρεις λεπτομέρειες</span>
         </div>
         <div class="cal-grid" id="calGrid"></div>
       </div>
@@ -365,7 +461,7 @@
     <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ + ΑΝΑΘΕΣΕΙΣ + ΕΚΤΥΠΩΣΗ Α4 -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
-        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ -->
+        <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (Η ΩΡΑ ΕΙΝΑΙ ΠΡΟΑΙΡΕΤΙΚΗ ΓΙΑ ΝΑ ΤΗΝ ΟΡΙΣΕΙ Ο ΔΗΜΑΡΧΟΣ) -->
         <div class="card" id="mayorApptFormCard">
           <h2 id="mApptFormTitle">ΠΡΟΣΘΗΚΗ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ ΔΗΜΑΡΧΟΥ</h2>
           <div id="mApptOk" class="al al-ok"></div>
@@ -375,10 +471,10 @@
             <div class="fg"><label>ΘΕΜΑ ΡΑΝΤΕΒΟΥ / ΥΠΟΧΡΕΩΣΗΣ *</label><input type="text" id="maTitle" placeholder="π.χ. Συνάντηση με Σύλλογο Γονέων 2ου Δημοτικού" /></div>
             <div class="fg"><label>ΠΡΟΣΩΠΟ / ΦΟΡΕΑΣ / ΥΠΗΡΕΣΙΑ *</label><input type="text" id="maPerson" placeholder="π.χ. Πρόεδρος Συλλόγου / Αντιδήμαρχος" /></div>
             <div class="fg"><label>ΤΟΠΟΘΕΣΙΑ / ΓΡΑΦΕΙΟ</label><input type="text" id="maLoc" placeholder="π.χ. Γραφείο Δημάρχου / Δημαρχείο" value="Γραφείο Δημάρχου" /></div>
-            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="maDate" /></div>
+            <div class="fg"><label>ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡΕΤΙΚΗ ΑΝ ΔΕΝ ΕΧΕΙ ΟΡΙΣΤΕΙ)</label><input type="date" id="maDate" /></div>
             <div class="r2 fg">
-              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (24ΩΡΟ) *</label><select id="maStart"></select></div>
-              <div><label>ΩΡΑ ΛΗΞΗΣ (24ΩΡΟ) *</label><select id="maEnd"></select></div>
+              <div><label>ΩΡΑ ΕΝΑΡΞΗΣ (ΠΡΟΑΙΡΕΤΙΚΗ)</label><select id="maStart"></select></div>
+              <div><label>ΩΡΑ ΛΗΞΗΣ (ΠΡΟΑΙΡΕΤΙΚΗ)</label><select id="maEnd"></select></div>
             </div>
             <div class="fg"><label>ΚΑΤΑΣΤΑΣΗ *</label>
               <select id="maStat">
@@ -574,7 +670,7 @@
             <div class="fg"><label>ΡΟΛΟΣ *</label>
               <select id="nuRole">
                 <option value="Χρήστης">Χρήστης (Υποβολή Αιτημάτων)</option>
-                <option value="Αντιδήμαρχος">Αντιδήμαρχος (Αναθέσεις Επισκέψεων & Αιτήματα)</option>
+                <option value="Αντιδήμαρχος">Αντιδήμαρχος (Υποβολή & Διαχείριση Δικών του Αιτημάτων)</option>
                 <option value="Δήμαρχος">Δήμαρχος (Εγκρίσεις & Αναθέσεις)</option>
                 <option value="Διαχειριστής">Διαχειριστής (Διαχείριση Παραχωρήσεων)</option>
               </select>
@@ -602,23 +698,23 @@
   </div>
 </div>
 
-<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΧΑΡΤΙΟΥ ΔΗΜΑΡΧΟΥ -->
+<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ -->
 <div id="printSheetModal" class="modal-bg" onclick="if(event.target===this) closePrintSheetModal()">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-head" style="background:#0f172a;">
-      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΣΥΓΚΕΝΤΡΩΤΙΚΟΥ ΦΥΛΛΟΥ ΔΗΜΑΡΧΟΥ</h3>
+      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</h3>
       <button type="button" onclick="closePrintSheetModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
     </div>
     <div class="modal-body">
       <p style="margin-top:0;font-size:.84rem;color:#334155;">
-        Επιλέξτε ποια στοιχεία θέλετε να περιλαμβάνει το εκτυπώσιμο φύλλο (A4 σε καθαρό μαύρο μελάνι) με κουτάκια <strong>✔ Έγκριση / ✖ Απόρριψη</strong> για τον Δήμαρχο:
+        Εκτυπώνει καθαρό φύλλο Α4 (μαύρα γράμματα) με τα <strong>ραντεβού του Δημάρχου</strong>, κουτάκια <strong>✔ / ✖</strong> και πεδίο για να σημειώσει ο Δήμαρχος την ώρα/ημέρα που επιθυμεί:
       </p>
       <div class="fg">
         <label>ΠΕΡΙΕΧΟΜΕΝΟ ΦΥΛΛΟΥ *</label>
         <select id="prSheetScope">
-          <option value="PENDING_AND_UPCOMING">Προτεινόμενα Ραντεβού (Προς Έγκριση) + Επερχόμενες Εκδηλώσεις Κτηρίων</option>
-          <option value="PENDING_ONLY">Μόνο Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
-          <option value="ALL_DATES">Όλα τα Ραντεβού & Εκδηλώσεις του Διαστήματος</option>
+          <option value="PENDING_ONLY">Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
+          <option value="ALL_APPTS">Όλα τα Ενεργά Ραντεβού (Προς Έγκριση & Εγκεκριμένα)</option>
+          <option value="APPTS_AND_EVENTS">Ραντεβού + Εγκεκριμένες Εκδηλώσεις Κτηρίων</option>
         </select>
       </div>
       <div class="r2 fg">
@@ -626,7 +722,7 @@
         <div><label>ΕΩΣ ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡ.)</label><input type="date" id="prToDate" /></div>
       </div>
       <div style="font-size:.77rem;color:#64748b;">
-        * Αν αφήσετε κενές τις ημερομηνίες, θα εκτυπωθούν όλα τα ενεργά στοιχεία.
+        * Συμπεριλαμβάνονται αυτόματα και όσα ραντεβού δεν έχουν ακόμα ορισμένη ημερομηνία ή ώρα.
       </div>
     </div>
     <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
@@ -697,7 +793,7 @@
   </div>
 </div>
 
-<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ -->
+<!-- MODAL ΕΠΕΞΕΡΓΑΣΙΑΣ ΠΑΡΑΧΩΡΗΣΗΣ (ΔΙΑΧΕΙΡΙΣΤΕΣ & ΑΝΤΙΔΗΜΑΡΧΟΙ ΓΙΑ ΤΑ ΔΙΚΑ ΤΟΥΣ) -->
 <div id="editBkModal" class="modal-bg" onclick="if(event.target===this) closeEditBkModal()">
   <div class="modal-box" style="max-width:540px;">
     <div class="modal-head" style="background:#0369a1;">
@@ -714,7 +810,7 @@
         </div>
         <div class="r2 fg">
           <div><label>ΗΜΕΡΟΜΗΝΙΑ *</label><input type="date" id="edBkDate" required /></div>
-          <div><label>ΚΑΤΑΣΤΑΣΗ *</label>
+          <div id="edBkStatWrap"><label>ΚΑΤΑΣΤΑΣΗ *</label>
             <select id="edBkStat">
               <option value="ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ">ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ</option>
               <option value="ΕΓΚΕΚΡΙΜΕΝΗ">ΕΓΚΕΚΡΙΜΕΝΗ</option>
@@ -773,7 +869,7 @@
   </div>
 </div>
 
-<!-- ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ ΕΚΔΗΛΩΣΗΣ -->
+<!-- ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ ΠΡΟΕΠΙΣΚΟΠΗΣΗΣ -->
 <div id="eventTooltip"></div>
 
 <script src="app.js"></script>
