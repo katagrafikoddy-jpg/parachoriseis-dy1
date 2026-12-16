@@ -105,6 +105,29 @@ function initFirebaseSync() {
 }
 initFirebaseSync();
 
+/* --- ΟΜΑΔΟΠΟΙΗΣΗ ΕΤΗΣΙΩΝ / ΕΠΑΝΑΛΑΜΒΑΝΟΜΕΝΩΝ ΠΑΡΑΧΩΡΗΣΕΩΝ --- */
+function collapseSeriesBookings(bkList) {
+  const result = [];
+  const seenSeries = new Map();
+  bkList.forEach(b => {
+    if (!b.seriesId) {
+      result.push({ ...b, _seriesCount: 1, _seriesItems: [b] });
+    } else if (!seenSeries.has(b.seriesId)) {
+      const grp = bkList.filter(x => x.seriesId === b.seriesId).sort((a, c) => a.date.localeCompare(c.date));
+      const entry = {
+        ...grp[0],
+        _seriesCount: grp.length,
+        _seriesFirstDate: grp[0].date,
+        _seriesLastDate: grp[grp.length - 1].date,
+        _seriesItems: grp
+      };
+      seenSeries.set(b.seriesId, entry);
+      result.push(entry);
+    }
+  });
+  return result;
+}
+
 function getOverlapsForBooking(ev) {
   if (!ev || ev.status === 'ΑΠΟΡΡΙΦΘΕΙΣΑ') return [];
   return bookings.filter(b => b.id !== ev.id && b.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' && b.buildingId === ev.buildingId && b.date === ev.date && ev.startTime < b.endTime && ev.endTime > b.startTime);
@@ -176,16 +199,21 @@ async function assignDeputyToBooking(bkId, depUn) {
   if (!canApproveBookings()) return;
   const bk = bookings.find(b => b.id === bkId); if (!bk) return;
   const depName = deputyNameByUsername(depUn);
-  const c = Array.isArray(bk.comments) ? [...bk.comments] : [];
-  c.push({ id: Date.now(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: nowStamp(), text: depUn ? `Ανάθεση επίσκεψης στον Αντιδήμαρχο: ${depName}` : 'Αφαίρεση ανάθεσης Αντιδημάρχου' });
-  await db.collection('bookings').doc(String(bkId)).update({ assignedDeputy: depUn || '', assignedDeputyName: depName || '', comments: c });
+  const targets = bk.seriesId ? bookings.filter(x => x.seriesId === bk.seriesId) : [bk];
+  const stamp = nowStamp(), batch = db.batch();
+  targets.forEach(t => {
+    const c = Array.isArray(t.comments) ? [...t.comments] : [];
+    c.push({ id: Date.now() + Math.random(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: stamp, text: depUn ? `Ανάθεση επίσκεψης στον Αντιδήμαρχο: ${depName}` : 'Αφαίρεση ανάθεσης Αντιδημάρχου' });
+    batch.update(db.collection('bookings').doc(String(t.id)), { assignedDeputy: depUn || '', assignedDeputyName: depName || '', comments: c });
+  });
+  await batch.commit();
 }
 async function assignDeputyToAppt(apptId, depUn) {
   if (!canAccessMayorScheduleTab()) return;
   await db.collection('mayor_appointments').doc(String(apptId)).update({ assignedDeputy: depUn || '', assignedDeputyName: deputyNameByUsername(depUn) || '' });
 }
 
-/* --- LOGIN (ΑΜΕΣΗ ΣΥΝΔΕΣΗ ΧΩΡΙΣ ΚΟΛΛΗΜΑΤΑ) --- */
+/* --- LOGIN --- */
 document.getElementById('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const u = document.getElementById('uIn').value.trim().toLowerCase();
@@ -423,21 +451,52 @@ function chMayorMonth(d) { mayorCalDate.setMonth(mayorCalDate.getMonth() + d); r
 function renderMayorSchedule() {
   if (!canAccessMayorScheduleTab()) return;
   const approvedEvents = bookings.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ');
+  const collapsedApprovedEvents = collapseSeriesBookings(approvedEvents);
+
   document.getElementById('maStPend').textContent = mayorAppts.filter(a => a.status === 'ΠΡΟΣ ΕΓΚΡΙΣΗ').length;
   document.getElementById('maStAppr').textContent = mayorAppts.filter(a => a.status === 'ΕΓΚΕΚΡΙΜΕΝΟ').length;
-  document.getElementById('maStEvs').textContent = approvedEvents.length;
+  document.getElementById('maStEvs').textContent = collapsedApprovedEvents.length;
 
-  const unified = [
-    ...mayorAppts.map(a => { const dt = formatApptDateTime(a); return { kind: 'APPT', id: a.id, date: a.date || '', startTime: a.startTime || '', endTime: a.endTime || '', dTxt: dt.dTxt, tTxt: dt.tTxt, title: a.title, subtitle: a.person + (a.notes ? ' • ' + a.notes : ''), location: a.location || 'Γραφείο Δημάρχου', status: a.status, assignedDeputy: a.assignedDeputy || '', assignedDeputyName: a.assignedDeputyName || deputyNameByUsername(a.assignedDeputy) }; }),
-    ...approvedEvents.map(b => ({ kind: 'EVENT', id: b.id, date: b.date, startTime: b.startTime, endTime: b.endTime, dTxt: b.date.split('-').reverse().join('/'), tTxt: `${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`, title: `${b.purpose} (${b.applicant})`, subtitle: 'Εκδήλωση Δημοτικού Κτηρίου', location: bNameById(b.buildingId), status: 'ΕΚΔΗΛΩΣΗ ΚΤΗΡΙΟΥ', assignedDeputy: b.assignedDeputy || '', assignedDeputyName: b.assignedDeputyName || deputyNameByUsername(b.assignedDeputy) }))
+  // Συγκεντρωτική Λίστα: Οι ετήσιες παραχωρήσεις εμφανίζονται μαζεμένες ως χρονικό διάστημα (1 γραμμή)
+  const unifiedList = [
+    ...mayorAppts.map(a => {
+      const dt = formatApptDateTime(a);
+      return {
+        kind: 'APPT', id: a.id, date: a.date || '', startTime: a.startTime || '', endTime: a.endTime || '',
+        dTxt: dt.dTxt, tTxt: dt.tTxt, isSeries: false,
+        title: a.title, subtitle: a.person + (a.notes ? ' • ' + a.notes : ''),
+        location: a.location || 'Γραφείο Δημάρχου', status: a.status,
+        assignedDeputy: a.assignedDeputy || '', assignedDeputyName: a.assignedDeputyName || deputyNameByUsername(a.assignedDeputy)
+      };
+    }),
+    ...collapsedApprovedEvents.map(b => {
+      const isSer = b._seriesCount > 1;
+      const dTxt = isSer
+        ? `Κάθε ${greekDayName(b._seriesFirstDate)} (${b._seriesCount} εβδ.)`
+        : b.date.split('-').reverse().join('/');
+      const tTxt = isSer
+        ? `Από ${b._seriesFirstDate.split('-').reverse().join('/')} έως ${b._seriesLastDate.split('-').reverse().join('/')} • ${formatTime24(b.startTime)}-${formatTime24(b.endTime)}`
+        : `${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`;
+      return {
+        kind: 'EVENT', id: b.id, date: b.date, startTime: b.startTime, endTime: b.endTime,
+        dTxt, tTxt, isSeries: isSer, seriesCount: b._seriesCount,
+        title: `${b.purpose} (${b.applicant})`,
+        subtitle: isSer ? 'Ετήσια Εκδήλωση Δημοτικού Κτηρίου' : 'Εκδήλωση Δημοτικού Κτηρίου',
+        location: bNameById(b.buildingId), status: 'ΕΚΔΗΛΩΣΗ ΚΤΗΡΙΟΥ',
+        assignedDeputy: b.assignedDeputy || '', assignedDeputyName: b.assignedDeputyName || deputyNameByUsername(b.assignedDeputy)
+      };
+    })
   ].sort((x, y) => ((x.date || '9999-12-31') + x.startTime).localeCompare((y.date || '9999-12-31') + y.startTime));
 
   const flt = document.getElementById('fltApptType').value;
-  const filtered = unified.filter(it => flt === 'APPT_ONLY' ? it.kind === 'APPT' : flt === 'PEND_ONLY' ? (it.kind === 'APPT' && it.status === 'ΠΡΟΣ ΕΓΚΡΙΣΗ') : flt === 'EV_ONLY' ? it.kind === 'EVENT' : true);
+  const filtered = unifiedList.filter(it => flt === 'APPT_ONLY' ? it.kind === 'APPT' : flt === 'PEND_ONLY' ? (it.kind === 'APPT' && it.status === 'ΠΡΟΣ ΕΓΚΡΙΣΗ') : flt === 'EV_ONLY' ? it.kind === 'EVENT' : true);
   const deps = getDeputyMayors();
 
   document.getElementById('mayorScheduleTbl').innerHTML = filtered.length ? filtered.map(it => {
     const isAppt = it.kind === 'APPT';
+    const typeTag = isAppt
+      ? '<span class="tag-ap">ΡΑΝΤΕΒΟΥ</span>'
+      : (it.isSeries ? `<span class="tag-ev">ΕΤΗΣΙΑ (${it.seriesCount} εβδ.)</span>` : '<span class="tag-ev">ΕΚΔΗΛΩΣΗ</span>');
     const stBadge = !isAppt ? '<span class="badge st-ok">ΕΚΔΗΛΩΣΗ</span>' : it.status === 'ΕΓΚΕΚΡΙΜΕΝΟ' ? '<span class="badge" style="background:#f3e8ff;color:#6b21a8;">ΕΓΚΕΚΡΙΜΕΝΟ</span>' : it.status === 'ΠΡΟΣ ΕΓΚΡΙΣΗ' ? '<span class="badge st-p">ΠΡΟΣ ΕΓΚΡΙΣΗ</span>' : '<span class="badge st-no">ΔΕΝ ΕΓΚΡΙΘΗΚΕ</span>';
     const repTag = it.assignedDeputyName ? `<br><span class="tag-rep">👤 Ανάθεση: ${it.assignedDeputyName}</span>` : '';
     const assignCtrl = deps.length > 0 ? `<div style="margin-top:5px;"><select style="font-size:.74rem;padding:4px 6px;max-width:210px;" onchange="${isAppt ? 'assignDeputyToAppt' : 'assignDeputyToBooking'}(${it.id}, this.value)">${buildDeputyOptions(it.assignedDeputy)}</select></div>` : '';
@@ -448,16 +507,21 @@ function renderMayorSchedule() {
       const mgB = canCreateOrEditMayorAppts() ? `<button class="btn-ed btn-sm" onclick="editMayorAppt(${it.id})">Ώρα/Επεξ.</button> <button class="btn-del btn-sm" onclick="delMayorAppt(${it.id})">Διαγρ.</button>` : '';
       act = `${okB}${noB}${mgB}` || '-';
     }
-    return `<tr><td><b>${it.dTxt}</b><br><small style="color:${it.startTime ? '#334155' : '#b45309'};font-weight:600;">${it.tTxt}</small></td><td>${isAppt ? '<span class="tag-ap">ΡΑΝΤΕΒΟΥ</span>' : '<span class="tag-ev">ΕΚΔΗΛΩΣΗ</span>'}</td><td><b>${it.title}</b><br><small style="color:#475569">${it.subtitle}</small></td><td><small>${it.location}</small></td><td>${stBadge}${repTag}${assignCtrl}</td><td style="white-space:nowrap;">${act}</td></tr>`;
+    return `<tr><td><b>${it.dTxt}</b><br><small style="color:${it.startTime ? '#334155' : '#b45309'};font-weight:600;">${it.tTxt}</small></td><td>${typeTag}</td><td><b>${it.title}</b><br><small style="color:#475569">${it.subtitle}</small></td><td><small>${it.location}</small></td><td>${stBadge}${repTag}${assignCtrl}</td><td style="white-space:nowrap;">${act}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 
+  // Μηνιαίο Ημερολόγιο: Δείχνει τις ακριβείς ημερομηνίες του μήνα
+  const calItemsAll = [
+    ...mayorAppts.map(a => { const dt = formatApptDateTime(a); return { kind: 'APPT', date: a.date || '', startTime: a.startTime || '', tTxt: dt.tTxt, title: a.title, status: a.status }; }),
+    ...approvedEvents.map(b => ({ kind: 'EVENT', date: b.date, startTime: b.startTime, tTxt: `${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`, title: `${b.purpose} (${b.applicant})`, status: 'ΕΓΚΕΚΡΙΜΕΝΗ' }))
+  ];
   const y = mayorCalDate.getFullYear(), m = mayorCalDate.getMonth(), mn = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
   document.getElementById('mCalLbl').textContent = mn[m] + ' ' + y;
   const fd = new Date(y, m, 1).getDay(), off = fd === 0 ? 6 : fd - 1, dim = new Date(y, m + 1, 0).getDate(), tod = new Date().toISOString().slice(0, 10);
   let h = ['ΔΕΥ','ΤΡΙ','ΤΕΤ','ΠΕΜ','ΠΑΡ','ΣΑΒ','ΚΥΡ'].map(d => `<div class="cal-dn">${d}</div>`).join('') + '<div class="cal-c emp"></div>'.repeat(off);
   for (let d = 1; d <= dim; d++) {
     const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const dayItems = unified.filter(x => x.date === ds && x.status !== 'ΑΠΟΡΡΙΦΘΗΚΕ');
+    const dayItems = calItemsAll.filter(x => x.date === ds && x.status !== 'ΑΠΟΡΡΙΦΘΗΚΕ');
     const evs = dayItems.map(it => `<div class="cal-ev ${it.kind === 'EVENT' ? '' : (it.status === 'ΠΡΟΣ ΕΓΚΡΙΣΗ' ? 'pend' : 'appt')}" title="${(it.tTxt + ' | ' + it.title).replace(/"/g, '&quot;')}">${it.startTime ? formatTime24(it.startTime) + ' ' : ''}${it.title}</div>`).join('');
     h += `<div class="cal-c ${ds === tod ? 'tod' : ''}"><div class="cal-day-hd"><b>${d}</b>${dayItems.length > 1 ? `<span class="cal-day-cnt">${dayItems.length}</span>` : ''}</div><div class="cal-ev-list">${evs}</div></div>`;
   }
@@ -465,7 +529,7 @@ function renderMayorSchedule() {
   document.getElementById('mCalGrid').innerHTML = h + '<div class="cal-c emp"></div>'.repeat(rem);
 }
 
-/* --- ΕΚΤΥΠΩΣΗ Α4: ΞΕΧΩΡΙΣΤΗ ΕΠΙΛΟΓΗ ΓΙΑ ΕΚΚΡΕΜΕΙΣ ΠΑΡΑΧΩΡΗΣΕΙΣ + ΟΜΑΔΟΠΟΙΗΣΗ ΔΙΑΣΤΗΜΑΤΩΝ --- */
+/* --- ΕΚΤΥΠΩΣΗ Α4: ΔΙΟΡΘΩΜΕΝΑ ΦΙΛΤΡΑ & ΟΜΑΔΟΠΟΙΗΣΗ ΕΤΗΣΙΩΝ --- */
 function openPrintSheetModal(defaultScope) {
   if (defaultScope) {
     const sel = document.getElementById('prSheetScope');
@@ -476,47 +540,28 @@ function openPrintSheetModal(defaultScope) {
 function closePrintSheetModal() { document.getElementById('printSheetModal').style.display = 'none'; }
 
 function groupBookingsForPrint(bkList, isPendingGroup) {
-  const singles = [], seriesMap = new Map();
-  bkList.forEach(b => {
-    if (b.seriesId) {
-      if (!seriesMap.has(b.seriesId)) seriesMap.set(b.seriesId, []);
-      seriesMap.get(b.seriesId).push(b);
-    } else {
-      singles.push(b);
-    }
-  });
-  const rows = [];
-  singles.forEach(b => rows.push({
-    rawDate: b.date,
-    isPending: isPendingGroup,
-    isAppt: false,
-    category: isPendingGroup ? 'ΠΑΡΑΧΩΡΗΣΗ ΚΤΗΡΙΟΥ (ΠΡΟΣ ΕΓΚΡΙΣΗ)' : 'ΠΑΡΑΧΩΡΗΣΗ ΚΤΗΡΙΟΥ (ΕΓΚΕΚΡΙΜΕΝΗ)',
-    subject: `${b.purpose} (${b.applicant})`,
-    personLoc: bNameById(b.buildingId),
-    dateTimeDisplay: `${b.date.split('-').reverse().join('/')}<br>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`,
-    notes: b.notes || '',
-    rep: b.assignedDeputyName || ''
-  }));
-  seriesMap.forEach(items => {
-    items.sort((a, b) => a.date.localeCompare(b.date));
-    const f = items[0], l = items[items.length - 1];
-    const sFmt = f.date.split('-').reverse().join('/'), eFmt = l.date.split('-').reverse().join('/');
-    const rangeTxt = items.length > 1
-      ? `<strong>Κάθε ${greekDayName(f.date)}</strong><br>Από ${sFmt} έως ${eFmt}<br>(${items.length} συναντήσεις) • ${formatTime24(f.startTime)} - ${formatTime24(f.endTime)}`
-      : `${sFmt}<br>${formatTime24(f.startTime)} - ${formatTime24(f.endTime)}`;
-    rows.push({
-      rawDate: f.date,
+  const collapsed = collapseSeriesBookings(bkList);
+  return collapsed.map(b => {
+    const isSer = b._seriesCount > 1;
+    const sFmt = (b._seriesFirstDate || b.date).split('-').reverse().join('/');
+    const eFmt = (b._seriesLastDate || b.date).split('-').reverse().join('/');
+    const rangeTxt = isSer
+      ? `<strong>Κάθε ${greekDayName(b._seriesFirstDate)}</strong><br>Από ${sFmt} έως ${eFmt}<br>(${b._seriesCount} συναντήσεις) • ${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`
+      : `${sFmt}<br>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`;
+    return {
+      rawDate: b.date,
       isPending: isPendingGroup,
       isAppt: false,
-      category: isPendingGroup ? 'ΕΤΗΣΙΑ ΠΑΡΑΧΩΡΗΣΗ (ΠΡΟΣ ΕΓΚΡΙΣΗ)' : 'ΕΤΗΣΙΑ ΠΑΡΑΧΩΡΗΣΗ (ΕΓΚΕΚΡΙΜΕΝΗ)',
-      subject: `${f.purpose} (${f.applicant})`,
-      personLoc: bNameById(f.buildingId),
+      category: isPendingGroup
+        ? (isSer ? 'ΕΤΗΣΙΑ ΠΑΡΑΧΩΡΗΣΗ (ΠΡΟΣ ΕΓΚΡΙΣΗ)' : 'ΠΑΡΑΧΩΡΗΣΗ ΚΤΗΡΙΟΥ (ΠΡΟΣ ΕΓΚΡΙΣΗ)')
+        : (isSer ? 'ΕΤΗΣΙΑ ΠΑΡΑΧΩΡΗΣΗ (ΕΓΚΕΚΡΙΜΕΝΗ)' : 'ΠΑΡΑΧΩΡΗΣΗ ΚΤΗΡΙΟΥ (ΕΓΚΕΚΡΙΜΕΝΗ)'),
+      subject: `${b.purpose} (${b.applicant})`,
+      personLoc: bNameById(b.buildingId),
       dateTimeDisplay: rangeTxt,
-      notes: f.notes || '',
-      rep: f.assignedDeputyName || ''
-    });
+      notes: b.notes || '',
+      rep: b.assignedDeputyName || ''
+    };
   });
-  return rows;
 }
 
 function generateMayorPrintSheet() {
@@ -673,15 +718,25 @@ function renderBkThreadMessages() {
 document.getElementById('bkThreadForm').addEventListener('submit', async e => {
   e.preventDefault(); if (!activeThreadBkId) return;
   const bk = bookings.find(b => b.id === activeThreadBkId), inp = document.getElementById('bkThreadInput'), txt = inp.value.trim(); if (!bk || !txt) return;
-  const c = Array.isArray(bk.comments) ? [...bk.comments] : [];
-  c.push({ id: Date.now(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: nowStamp(), text: txt });
-  await db.collection('bookings').doc(String(bk.id)).update({ comments: c }); inp.value = '';
+  const targets = bk.seriesId ? bookings.filter(x => x.seriesId === bk.seriesId) : [bk];
+  const stamp = nowStamp(), batch = db.batch();
+  targets.forEach(t => {
+    const c = Array.isArray(t.comments) ? [...t.comments] : [];
+    c.push({ id: Date.now() + Math.random(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: stamp, text: txt });
+    batch.update(db.collection('bookings').doc(String(t.id)), { comments: c });
+  });
+  await batch.commit(); inp.value = '';
 });
 async function sendMayorInlineComment(e, bkId) {
   e.preventDefault(); const bk = bookings.find(b => b.id === bkId), inp = document.getElementById('mayorSideInput'), txt = inp.value.trim(); if (!bk || !txt) return;
-  const c = Array.isArray(bk.comments) ? [...bk.comments] : [];
-  c.push({ id: Date.now(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: nowStamp(), text: txt });
-  inp.value = ''; await db.collection('bookings').doc(String(bk.id)).update({ comments: c });
+  const targets = bk.seriesId ? bookings.filter(x => x.seriesId === bk.seriesId) : [bk];
+  const stamp = nowStamp(), batch = db.batch();
+  targets.forEach(t => {
+    const c = Array.isArray(t.comments) ? [...t.comments] : [];
+    c.push({ id: Date.now() + Math.random(), uName: curUser.username, sender: curUser.fullName, role: curUser.role, time: stamp, text: txt });
+    batch.update(db.collection('bookings').doc(String(t.id)), { comments: c });
+  });
+  inp.value = ''; await batch.commit();
 }
 
 function renderProfile() {
@@ -689,7 +744,7 @@ function renderProfile() {
   document.getElementById('prUser').value = curUser.username; document.getElementById('prRole').value = curUser.role;
   document.getElementById('prName').value = curUser.fullName || ''; document.getElementById('prDept').value = curUser.department || '';
   document.getElementById('prMail').value = curUser.email || ''; document.getElementById('prTel').value = curUser.phone || '';
-  const mine = bookings.filter(b => b.uName === curUser.username);
+  const mine = collapseSeriesBookings(bookings.filter(b => b.uName === curUser.username));
   document.getElementById('myTot').textContent = mine.length;
   document.getElementById('myApp').textContent = mine.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
   document.getElementById('myPen').textContent = mine.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
@@ -799,7 +854,7 @@ document.getElementById('bookForm').addEventListener('submit', async e => {
       batch.set(db.collection('bookings').doc(String(id)), { id, seriesId, buildingId: bldId, applicant: app, purpose: purp, date: dt, startTime: s, endTime: en, protocol: prot, status: st, notes, assignedDeputy: '', assignedDeputyName: '', createdBy: curUser.fullName, uName: curUser.username, decisionLog: st === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `Άμεση έγκριση (${stamp})` : '', editHistory: [{ editor: curUser.fullName, role: curUser.role, time: stamp, changes: `Καταχώρηση (${st})`, note: '' }], comments: [] });
     });
     await batch.commit(); e.target.reset(); toggleRecurrence();
-    ok.textContent = dates.length > 1 ? `Καταχωρήθηκαν ${dates.length} εβδομάδες!` : 'Καταχωρήθηκε επιτυχώς!'; ok.style.display = 'block';
+    ok.textContent = dates.length > 1 ? `Καταχωρήθηκαν ${dates.length} εβδομάδες (1 συγκεντρωτική εγγραφή)!` : 'Καταχωρήθηκε επιτυχώς!'; ok.style.display = 'block';
   };
 
   if (st !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ') {
@@ -820,6 +875,7 @@ function openEditBkModal(id) {
   document.getElementById('edBkStatWrap').style.display = isSuperAdmin() ? 'block' : 'none';
   const sw = document.getElementById('edBkSeriesWrap'), cnt = it.seriesId ? bookings.filter(b => b.seriesId === it.seriesId).length : 0;
   sw.style.display = cnt > 1 ? 'block' : 'none';
+  if (cnt > 1) document.getElementById('edBkSeriesScope').value = 'all';
   document.getElementById('editBkModal').style.display = 'flex';
 }
 function closeEditBkModal() { document.getElementById('editBkModal').style.display = 'none'; }
@@ -848,6 +904,7 @@ function openDecisionModal(id, newStatus) {
   document.getElementById('decMetaInfo').innerHTML = `<strong>${it.applicant}</strong> — ${it.purpose}<br>Από: ${curUser.fullName} (${nowStamp()})`;
   const cnt = it.seriesId ? bookings.filter(b => b.seriesId === it.seriesId).length : 0;
   document.getElementById('decSeriesWrap').style.display = cnt > 1 ? 'block' : 'none';
+  if (cnt > 1) document.getElementById('decSeriesScope').value = 'all';
   document.getElementById('decNoteInput').value = newStatus === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `Εγκρίνεται η παραχώρηση για «${it.purpose}».` : 'Απορρίπτεται.';
   document.getElementById('decisionModal').style.display = 'flex';
 }
@@ -872,6 +929,16 @@ async function confirmDecision() {
 }
 async function delBk(id) {
   const it = bookings.find(b => b.id === id); if (!it || (!isSuperAdmin() && !(it.uName === curUser.username && it.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ'))) return;
+  if (it.seriesId) {
+    const all = bookings.filter(x => x.seriesId === it.seriesId);
+    if (all.length > 1) {
+      if (!confirm(`Οριστική διαγραφή ολόκληρης της ετήσιας σειράς (${all.length} εβδομάδες);`)) return;
+      const batch = db.batch();
+      all.forEach(t => batch.delete(db.collection('bookings').doc(String(t.id))));
+      await batch.commit();
+      return;
+    }
+  }
   if (!confirm('Διαγραφή;')) return;
   await db.collection('bookings').doc(String(id)).delete();
 }
@@ -884,31 +951,43 @@ async function mayorStepCard(d) {
 function renderBookings() {
   if (!canAccessBookingsAndCalTabs()) return;
   if (isMayor()) {
-    const pend = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ'), cont = document.getElementById('mayorViewWrap');
+    const pend = collapseSeriesBookings(bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ')), cont = document.getElementById('mayorViewWrap');
     if (!pend.length) { cont.innerHTML = '<div style="background:#f0fdf4;border:1px solid #86efac;padding:24px;border-radius:10px;text-align:center;color:#14532d;font-weight:700;">✔ Δεν υπάρχουν εκκρεμότητες παραχωρήσεων.</div>'; return; }
     if (mayorCurrentIdx >= pend.length) mayorCurrentIdx = 0; if (mayorCurrentIdx < 0) mayorCurrentIdx = pend.length - 1;
     const b = pend[mayorCurrentIdx], bld = bObjById(b.buildingId), ov = getOverlapsForBooking(b), cm = Array.isArray(b.comments) ? b.comments : [];
+    const isSer = b._seriesCount > 1;
+    const dtDisplay = isSer
+      ? `Κάθε ${greekDayName(b._seriesFirstDate)} • Από ${b._seriesFirstDate.split('-').reverse().join('/')} έως ${b._seriesLastDate.split('-').reverse().join('/')} (${b._seriesCount} εβδομάδες) • ${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`
+      : `${b.date.split('-').reverse().join('/')} • ${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}`;
     const cfHtml = !ov.length ? '<div class="m-status-safe">✔ ΔΕΝ ΣΥΜΠΙΠΤΕΙ ΜΕ ΚΑΜΙΑ ΑΛΛΗ ΠΑΡΑΧΩΡΗΣΗ</div>' : `<div class="m-status-conflict">⚠️ ΣΥΜΠΙΠΤΕΙ ΜΕ: ${ov.map(o => `${o.applicant} (${formatTime24(o.startTime)}-${formatTime24(o.endTime)})`).join(', ')}</div>`;
-    cont.innerHTML = `<div class="mayor-top-bar"><div><span class="mayor-counter-pill">ΕΚΚΡΕΜΟΤΗΤΕΣ: ${pend.length}</span> <strong style="margin-left:8px;">${mayorCurrentIdx + 1} / ${pend.length}</strong></div><div>${pend.length > 1 ? `<button class="btn-ed btn-sm" onclick="mayorStepCard(-1)">◀ Προηγ.</button> <button class="btn-ed btn-sm" onclick="mayorStepCard(1)">Επόμενη ▶</button>` : ''}</div></div><div class="mayor-split cloud-in" id="mayorFocusSplit"><div class="m-focus-card"><div>${cfHtml}<h3 style="margin:0 0 8px;color:var(--p);">${b.applicant}</h3><div class="m-info-grid"><div class="m-info-box full"><small>Κτήριο / Σχολείο</small><span>${bld.name} (${bld.address})</span></div><div class="m-info-box full"><small>Ημ/νία & Ώρα</small><span>${b.date.split('-').reverse().join('/')} • ${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</span></div><div class="m-info-box full"><small>Σκοπός</small><span>${b.purpose}</span></div><div class="m-info-box"><small>Χρήστης</small><span>${b.createdBy || '-'}</span></div><div class="m-info-box"><small>Πρωτόκολλο</small><span>${b.protocol || '-'}</span></div></div>${getDeputyMayors().length ? `<div class="m-assign-box"><strong>👤 Ανάθεση:</strong><select onchange="assignDeputyToBooking(${b.id},this.value)">${buildDeputyOptions(b.assignedDeputy)}</select></div>` : ''}</div><div class="m-focus-actions"><button class="btn-ok" onclick="openDecisionModal(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔ ΕΓΚΡΙΣΗ</button><button class="btn-del" onclick="openDecisionModal(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖ ΑΠΟΡΡΙΨΗ</button></div></div><div class="m-side-chat"><div><h3>💬 Συζήτηση (${cm.length})</h3><div class="m-thread-scroll">${cm.length ? cm.map(c => `<div class="msg-item ${c.uName === curUser.username ? 'mine' : ''}"><div class="msg-meta"><strong>${c.sender}</strong><span>${c.time}</span></div><div class="msg-text">${c.text}</div></div>`).join('') : '<div style="text-align:center;color:#64748b;margin:auto;">Χωρίς σχόλια.</div>'}</div></div><form onsubmit="sendMayorInlineComment(event,${b.id})" class="chat-form"><input type="text" id="mayorSideInput" placeholder="Σχόλιο..." required><button class="btn-p" style="background:#6b21a8;">ΑΠΟΣΤΟΛΗ</button></form></div></div>`;
+    cont.innerHTML = `<div class="mayor-top-bar"><div><span class="mayor-counter-pill">ΕΚΚΡΕΜΟΤΗΤΕΣ: ${pend.length}</span> <strong style="margin-left:8px;">${mayorCurrentIdx + 1} / ${pend.length}</strong></div><div>${pend.length > 1 ? `<button class="btn-ed btn-sm" onclick="mayorStepCard(-1)">◀ Προηγ.</button> <button class="btn-ed btn-sm" onclick="mayorStepCard(1)">Επόμενη ▶</button>` : ''}</div></div><div class="mayor-split cloud-in" id="mayorFocusSplit"><div class="m-focus-card"><div>${cfHtml}<h3 style="margin:0 0 8px;color:var(--p);">${b.applicant} ${isSer ? `<span class="tag-yr">ΕΤΗΣΙΑ (${b._seriesCount} εβδ.)</span>` : ''}</h3><div class="m-info-grid"><div class="m-info-box full"><small>Κτήριο / Σχολείο</small><span>${bld.name} (${bld.address})</span></div><div class="m-info-box full"><small>Ημ/νία & Διάστημα</small><span>${dtDisplay}</span></div><div class="m-info-box full"><small>Σκοπός</small><span>${b.purpose}</span></div><div class="m-info-box"><small>Χρήστης</small><span>${b.createdBy || '-'}</span></div><div class="m-info-box"><small>Πρωτόκολλο</small><span>${b.protocol || '-'}</span></div></div>${getDeputyMayors().length ? `<div class="m-assign-box"><strong>👤 Ανάθεση:</strong><select onchange="assignDeputyToBooking(${b.id},this.value)">${buildDeputyOptions(b.assignedDeputy)}</select></div>` : ''}</div><div class="m-focus-actions"><button class="btn-ok" onclick="openDecisionModal(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔ ΕΓΚΡΙΣΗ</button><button class="btn-del" onclick="openDecisionModal(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖ ΑΠΟΡΡΙΨΗ</button></div></div><div class="m-side-chat"><div><h3>💬 Συζήτηση (${cm.length})</h3><div class="m-thread-scroll">${cm.length ? cm.map(c => `<div class="msg-item ${c.uName === curUser.username ? 'mine' : ''}"><div class="msg-meta"><strong>${c.sender}</strong><span>${c.time}</span></div><div class="msg-text">${c.text}</div></div>`).join('') : '<div style="text-align:center;color:#64748b;margin:auto;">Χωρίς σχόλια.</div>'}</div></div><form onsubmit="sendMayorInlineComment(event,${b.id})" class="chat-form"><input type="text" id="mayorSideInput" placeholder="Σχόλιο..." required><button class="btn-p" style="background:#6b21a8;">ΑΠΟΣΤΟΛΗ</button></form></div></div>`;
     return;
   }
 
-  document.getElementById('stTot').textContent = bookings.length;
-  document.getElementById('stPen').textContent = bookings.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
-  document.getElementById('stApp').textContent = bookings.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
-  document.getElementById('stRej').textContent = bookings.filter(b => b.status === 'ΑΠΟΡΡΙΦΘΕΙΣΑ').length;
+  // Ομαδοποίηση των ετήσιων σειρών σε 1 γραμμή στο Μητρώο Αιτημάτων & Παραχωρήσεων
+  const allCollapsed = collapseSeriesBookings(bookings);
+  document.getElementById('stTot').textContent = allCollapsed.length;
+  document.getElementById('stPen').textContent = allCollapsed.filter(b => b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ').length;
+  document.getElementById('stApp').textContent = allCollapsed.filter(b => b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ').length;
+  document.getElementById('stRej').textContent = allCollapsed.filter(b => b.status === 'ΑΠΟΡΡΙΦΘΕΙΣΑ').length;
 
   const q = document.getElementById('srchIn').value.toLowerCase(), fb = document.getElementById('fltBld').value, fs = document.getElementById('fltSt').value;
-  const list = bookings.filter(b => (!fb || b.buildingId === fb) && (!fs || b.status === fs) && (!q || b.applicant.toLowerCase().includes(q) || b.purpose.toLowerCase().includes(q)));
+  const list = allCollapsed.filter(b => (!fb || b.buildingId === fb) && (!fs || b.status === fs) && (!q || b.applicant.toLowerCase().includes(q) || b.purpose.toLowerCase().includes(q)));
+
   document.getElementById('bkTbl').innerHTML = list.length ? list.map(b => {
     const cls = b.status === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? 'st-ok' : b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? 'st-p' : 'st-no';
     const ov = getOverlapsForBooking(b), rep = b.assignedDeputyName || deputyNameByUsername(b.assignedDeputy);
+    const isSer = b._seriesCount > 1;
+    const dateCell = isSer
+      ? `<b>Κάθε ${greekDayName(b._seriesFirstDate)}</b> <span class="tag-yr">ΕΤΗΣΙΑ (${b._seriesCount} εβδ.)</span>${ov.length ? '<span class="tag-cf">⚠️</span>' : ''}<br><small>Από ${b._seriesFirstDate.split('-').reverse().join('/')} έως ${b._seriesLastDate.split('-').reverse().join('/')}</small><br><small>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</small>`
+      : `<b>${b.date.split('-').reverse().join('/')}</b>${ov.length ? '<span class="tag-cf">⚠️</span>' : ''}<br><small>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</small>`;
+
     const chatBtn = `<button class="btn-chat btn-sm" onclick="openBkThread(${b.id})">Συζήτηση (${(b.comments || []).length})</button> `;
     const editBtn = canEditBooking(b) ? `<button class="btn-ed btn-sm" onclick="openEditBkModal(${b.id})">Επεξ.</button> ` : '';
     const act = isSuperAdmin()
       ? `${chatBtn}${editBtn}${b.status !== 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `<button class="btn-ok btn-sm" onclick="openDecisionModal(${b.id},'ΕΓΚΕΚΡΙΜΕΝΗ')">✔</button> ` : ''}${b.status !== 'ΑΠΟΡΡΙΦΘΕΙΣΑ' ? `<button class="btn-del btn-sm" onclick="openDecisionModal(${b.id},'ΑΠΟΡΡΙΦΘΕΙΣΑ')">✖</button> ` : ''}<button class="btn-del btn-sm" onclick="delBk(${b.id})">Διαγρ.</button>`
       : `${chatBtn}${editBtn}${b.uName === curUser.username && b.status === 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ' ? `<button class="btn-del btn-sm" onclick="delBk(${b.id})">Ακύρωση</button>` : ''}`;
-    return `<tr><td><b>${b.date.split('-').reverse().join('/')}</b>${b.seriesId ? '<span class="tag-yr">ΕΤΗΣΙΑ</span>' : ''}${ov.length ? '<span class="tag-cf">⚠️</span>' : ''}<br><small>${formatTime24(b.startTime)} - ${formatTime24(b.endTime)}</small></td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small>${rep ? `<br><span class="tag-rep">👤 ${rep}</span>` : ''}</td><td><span class="badge ${cls}">${b.status}</span><br><button class="btn-hist btn-sm" onclick="openHistoryModal(${b.id})">📝 Ιστορικό</button></td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
+    return `<tr><td>${dateCell}</td><td>${bNameById(b.buildingId)}</td><td><b>${b.applicant}</b><br><small>${b.purpose}</small>${rep ? `<br><span class="tag-rep">👤 ${rep}</span>` : ''}</td><td><span class="badge ${cls}">${b.status}</span><br><button class="btn-hist btn-sm" onclick="openHistoryModal(${b.id})">📝 Ιστορικό</button></td><td><small>${b.createdBy || '-'}</small></td><td>${act}</td></tr>`;
   }).join('') : '<tr><td colspan="6" style="text-align:center;color:#64748b;">Δεν υπάρχουν καταχωρήσεις.</td></tr>';
 }
 
