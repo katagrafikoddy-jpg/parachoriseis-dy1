@@ -159,91 +159,35 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .cal-c.emp {
-      background: #f8fafc;
-      border-color: transparent;
-    }
-    .cal-c.tod {
-      border: 2px solid var(--p);
-      background: #f8fafc;
-    }
+    .cal-c.emp { background: #f8fafc; border-color: transparent; }
+    .cal-c.tod { border: 2px solid var(--p); background: #f8fafc; }
     .cal-day-hd {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 2px;
-      flex-shrink: 0;
-      line-height: 1;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 2px; flex-shrink: 0; line-height: 1;
     }
-    .cal-day-hd b {
-      font-size: .75rem;
-      color: #1e293b;
-    }
+    .cal-day-hd b { font-size: .75rem; color: #1e293b; }
     .cal-day-cnt {
-      font-size: .62rem;
-      font-weight: 700;
-      color: #475569;
-      background: #e2e8f0;
-      padding: 0 4px;
-      border-radius: 6px;
+      font-size: .62rem; font-weight: 700; color: #475569; background: #e2e8f0;
+      padding: 0 4px; border-radius: 6px;
     }
-    .cal-ev-list {
-      flex: 1;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .cal-ev-list::-webkit-scrollbar {
-      width: 3px;
-    }
-    .cal-ev-list::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 3px;
-    }
+    .cal-ev-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .cal-ev-list::-webkit-scrollbar { width: 3px; }
+    .cal-ev-list::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
     .cal-ev {
-      background: #e0f2fe;
-      color: #0c4a6e;
-      border-left: 3px solid var(--p);
-      padding: 1px 4px;
-      border-radius: 3px;
-      font-size: .68rem;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      flex-shrink: 0;
-      cursor: pointer;
+      background: #e0f2fe; color: #0c4a6e; border-left: 3px solid var(--p);
+      padding: 1px 4px; border-radius: 3px; font-size: .68rem; line-height: 1.2;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; cursor: pointer;
     }
-    .cal-ev:hover {
-      filter: brightness(0.95);
-    }
-    .cal-ev.pend {
-      background: #fef3c7;
-      color: #78350f;
-      border-left-color: #d97706;
-    }
-    .cal-ev.appt {
-      background: #f3e8ff;
-      color: #581c87;
-      border-left-color: #7e22ce;
-    }
+    .cal-ev:hover { filter: brightness(0.95); }
+    .cal-ev.pend { background: #fef3c7; color: #78350f; border-left-color: #d97706; }
+    .cal-ev.appt { background: #f3e8ff; color: #581c87; border-left-color: #7e22ce; }
     .cal-ev.conflict {
-      border: 1px solid #dc2626;
-      border-left: 3px solid #dc2626;
-      background: #fef2f2;
-      color: #991b1b;
-      font-weight: 700;
+      border: 1px solid #dc2626; border-left: 3px solid #dc2626;
+      background: #fef2f2; color: #991b1b; font-weight: 700;
     }
     .cal-bang {
-      display: inline-block;
-      background: #dc2626;
-      color: #fff;
-      font-weight: 800;
-      padding: 0 3px;
-      border-radius: 2px;
-      margin-right: 2px;
-      font-size: .62rem;
+      display: inline-block; background: #dc2626; color: #fff; font-weight: 800;
+      padding: 0 3px; border-radius: 2px; margin-right: 2px; font-size: .62rem;
     }
 
     /* ΑΙΩΡΟΥΜΕΝΟ ΣΥΝΝΕΦΑΚΙ */
@@ -404,7 +348,7 @@
           <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
           <div id="mayorViewWrap" style="display:none;"></div>
 
-          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ ADMIN / ΧΡΗΣΤΗ / ΑΝΤΙΔΗΜΑΡΧΟΥ / ΣΧΟΛΙΚΗΣ ΕΠΙΤΡΟΠΗΣ -->
+          <!-- ΚΑΝΟΝΙΚΗ ΠΡΟΒΟΛΗ -->
           <div id="standardRegistryWrap">
             <div class="stats">
               <div class="sbox"><strong id="stTot">0</strong><span>ΣΥΝΟΛΟ</span></div>
@@ -458,7 +402,7 @@
       </div>
     </section>
 
-    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ (ADMIN, ΔΙΑΧΕΙΡΙΣΤΗΣ & ΔΗΜΑΡΧΟΣ) -->
+    <!-- ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ -->
     <section id="tMayorCal" class="tab-sec">
       <div class="grid-2" id="mayorApptGrid">
         <!-- ΦΟΡΜΑ ΠΡΟΣΘΗΚΗΣ ΡΑΝΤΕΒΟΥ (ADMIN & ΔΙΑΧΕΙΡΙΣΤΗΣ) -->
@@ -489,7 +433,7 @@
           </div>
         </div>
 
-        <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΑΝΑΘΕΣΕΙΣ & ΕΚΤΥΠΩΣΗ Α4 -->
+        <!-- ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ, ΕΓΚΡΙΣΕΙΣ & ΕΚΤΥΠΩΣΗ Α4 -->
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid var(--bg);padding-bottom:10px;margin-bottom:14px;">
             <h2 id="mayorSchedTitle" style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</h2>
@@ -656,7 +600,7 @@
       </div>
     </section>
 
-    <!-- ΧΡΗΣΤΕΣ (ΑΠΟΚΛΕΙΣΤΙΚΑ ΓΙΑ ΤΟΝ ADMIN) -->
+    <!-- ΧΡΗΣΤΕΣ -->
     <section id="tUsr" class="tab-sec">
       <div class="grid-2">
         <div class="card">
@@ -733,31 +677,30 @@
   </div>
 </div>
 
-<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ -->
+<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΦΥΛΛΟΥ ΔΗΜΑΡΧΟΥ -->
 <div id="printSheetModal" class="modal-bg" onclick="if(event.target===this) closePrintSheetModal()">
   <div class="modal-box" style="max-width:480px;">
     <div class="modal-head" style="background:#0f172a;">
-      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</h3>
+      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ & ΑΝΑΛΥΣΗΣ ΔΗΜΑΡΧΟΥ</h3>
       <button type="button" onclick="closePrintSheetModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
     </div>
     <div class="modal-body">
       <p style="margin-top:0;font-size:.84rem;color:#334155;">
-        Εκτυπώνει καθαρό φύλλο Α4 (μαύρα γράμματα) με τα <strong>ραντεβού του Δημάρχου</strong>, κουτάκια <strong>✔ / ✖</strong> και πεδίο για να σημειώσει ο Δήμαρχος την ώρα/ημέρα που επιθυμεί:
+        Εκτυπώνει καθαρό φύλλο Α4 (μαύρα γράμματα):
+        <br>• Τα <strong>ραντεβού προς έγκριση</strong> έχουν κουτάκια <strong>✔ / ✖</strong> και πεδίο ώρας.
+        <br>• Τα <strong>ήδη εγκεκριμένα</strong> εμφανίζονται ενημερωτικά χωρίς τικ, ενώ οι <strong>επαναλαμβανόμενες παραχωρήσεις</strong> ομαδοποιούνται αυτόματα ως χρονικό διάστημα.
       </p>
       <div class="fg">
         <label>ΠΕΡΙΕΧΟΜΕΝΟ ΦΥΛΛΟΥ *</label>
         <select id="prSheetScope">
-          <option value="PENDING_ONLY">Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
-          <option value="ALL_APPTS">Όλα τα Ενεργά Ραντεβού (Προς Έγκριση & Εγκεκριμένα)</option>
-          <option value="APPTS_AND_EVENTS">Ραντεβού + Εγκεκριμένες Εκδηλώσεις Κτηρίων</option>
+          <option value="APPTS_AND_EVENTS">Ραντεβού (Προς Έγκριση & Εγκεκριμένα) + Εκδηλώσεις Κτηρίων</option>
+          <option value="PENDING_ONLY">Μόνο Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
+          <option value="ALL_APPTS">Μόνο Ραντεβού (Προς Έγκριση & Εγκεκριμένα)</option>
         </select>
       </div>
       <div class="r2 fg">
         <div><label>ΑΠΟ ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡ.)</label><input type="date" id="prFromDate" /></div>
         <div><label>ΕΩΣ ΗΜΕΡΟΜΗΝΙΑ (ΠΡΟΑΙΡ.)</label><input type="date" id="prToDate" /></div>
-      </div>
-      <div style="font-size:.77rem;color:#64748b;">
-        * Συμπεριλαμβάνονται αυτόματα και όσα ραντεβού δεν έχουν ακόμα ορισμένη ημερομηνία ή ώρα.
       </div>
     </div>
     <div class="modal-foot" style="display:flex;gap:8px;justify-content:flex-end;">
