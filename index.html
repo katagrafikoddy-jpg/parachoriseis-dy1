@@ -269,10 +269,10 @@
     <h1>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ</h1>
     <p>ΠΛΑΤΦΟΡΜΑ ΑΙΤΗΜΑΤΩΝ, ΠΑΡΑΧΩΡΗΣΕΩΝ & ΠΡΟΓΡΑΜΜΑΤΟΣ ΔΗΜΑΡΧΟΥ</p>
     <div id="loginErr" class="al al-err"></div>
-    <form id="loginForm">
-      <div class="fg"><label>ΟΝΟΜΑ ΧΡΗΣΤΗ</label><input type="text" id="uIn" required /></div>
-      <div class="fg"><label>ΚΩΔΙΚΟΣ ΠΡΟΣΒΑΣΗΣ</label><input type="password" id="pIn" required /></div>
-      <button type="submit" class="btn-p">ΕΙΣΟΔΟΣ ΣΤΟ ΣΥΣΤΗΜΑ</button>
+    <form id="loginForm" autocomplete="off">
+      <div class="fg"><label>ΟΝΟΜΑ ΧΡΗΣΤΗ</label><input type="text" id="uIn" autocomplete="off" required /></div>
+      <div class="fg"><label>ΚΩΔΙΚΟΣ ΠΡΟΣΒΑΣΗΣ</label><input type="password" id="pIn" autocomplete="new-password" required /></div>
+      <button type="submit" class="btn-p" id="loginBtn">ΕΙΣΟΔΟΣ ΣΤΟ ΣΥΣΤΗΜΑ</button>
     </form>
   </div>
 </div>
@@ -343,7 +343,10 @@
         </div>
 
         <div class="card">
-          <h2 id="registryTitle">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:2px solid var(--bg);padding-bottom:9px;margin-bottom:12px;">
+            <h2 id="registryTitle" style="margin:0;border:none;padding:0;">ΜΗΤΡΩΟ ΑΙΤΗΜΑΤΩΝ & ΠΑΡΑΧΩΡΗΣΕΩΝ</h2>
+            <button type="button" id="btnPrintPendingBookings" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal('PENDING_BOOKINGS')">🖨️ ΕΚΤΥΠΩΣΗ ΕΚΚΡΕΜΩΝ ΠΑΡΑΧΩΡΗΣΕΩΝ (✔ / ✖)</button>
+          </div>
 
           <!-- ΕΙΔΙΚΗ ΠΡΟΒΟΛΗ ΔΗΜΑΡΧΟΥ -->
           <div id="mayorViewWrap" style="display:none;"></div>
@@ -438,7 +441,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:2px solid var(--bg);padding-bottom:10px;margin-bottom:14px;">
             <h2 id="mayorSchedTitle" style="margin:0;border:none;padding:0;">ΣΥΓΚΕΝΤΡΩΤΙΚΟ ΠΡΟΓΡΑΜΜΑ & ΡΑΝΤΕΒΟΥ ΔΗΜΑΡΧΟΥ</h2>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" id="btnPrintMayorSheet" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal()">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ (✔ / ✖)</button>
+              <button type="button" id="btnPrintMayorSheet" class="btn-p btn-sm" style="width:auto;background:#0f172a;" onclick="openPrintSheetModal('PENDING_ONLY')">🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΑΝΑΛΥΣΗΣ (A4)</button>
             </div>
           </div>
 
@@ -677,25 +680,35 @@
   </div>
 </div>
 
-<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΦΥΛΛΟΥ ΔΗΜΑΡΧΟΥ -->
+<!-- MODAL ΕΚΤΥΠΩΣΗΣ ΦΥΛΛΟΥ ΔΗΜΑΡΧΟΥ (ΜΕ ΞΕΧΩΡΙΣΤΗ ΕΠΙΛΟΓΗ ΓΙΑ ΕΚΚΡΕΜΕΙΣ ΠΑΡΑΧΩΡΗΣΕΙΣ) -->
 <div id="printSheetModal" class="modal-bg" onclick="if(event.target===this) closePrintSheetModal()">
-  <div class="modal-box" style="max-width:480px;">
+  <div class="modal-box" style="max-width:500px;">
     <div class="modal-head" style="background:#0f172a;">
-      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ & ΑΝΑΛΥΣΗΣ ΔΗΜΑΡΧΟΥ</h3>
+      <h3>🖨️ ΕΚΤΥΠΩΣΗ ΦΥΛΛΟΥ ΡΑΝΤΕΒΟΥ & ΠΑΡΑΧΩΡΗΣΕΩΝ (A4)</h3>
       <button type="button" onclick="closePrintSheetModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;font-size:.8rem;">✖</button>
     </div>
     <div class="modal-body">
-      <p style="margin-top:0;font-size:.84rem;color:#334155;">
-        Εκτυπώνει καθαρό φύλλο Α4 (μαύρα γράμματα):
-        <br>• Τα <strong>ραντεβού προς έγκριση</strong> έχουν κουτάκια <strong>✔ / ✖</strong> και πεδίο ώρας.
-        <br>• Τα <strong>ήδη εγκεκριμένα</strong> εμφανίζονται ενημερωτικά χωρίς τικ, ενώ οι <strong>επαναλαμβανόμενες παραχωρήσεις</strong> ομαδοποιούνται αυτόματα ως χρονικό διάστημα.
+      <p style="margin-top:0;font-size:.83rem;color:#334155;line-height:1.45;">
+        Εκτυπώνει καθαρό φύλλο Α4 (100% μαύρα γράμματα):
+        <br>• Όσα είναι <strong>Προς Έγκριση (Εκκρεμή)</strong> έχουν κουτάκια <strong>✔ / ✖</strong> για απόφαση.
+        <br>• Όσα είναι ήδη <strong>Εγκεκριμένα</strong> εμφανίζονται ενημερωτικά χωρίς τικ.
+        <br>• Οι <strong>επαναλαμβανόμενες παραχωρήσεις</strong> ομαδοποιούνται αυτόματα ως χρονικό διάστημα.
       </p>
       <div class="fg">
-        <label>ΠΕΡΙΕΧΟΜΕΝΟ ΦΥΛΛΟΥ *</label>
+        <label>ΚΑΤΗΓΟΡΙΑ ΕΚΤΥΠΩΣΗΣ (ΠΕΡΙΕΧΟΜΕΝΟ ΦΥΛΛΟΥ) *</label>
         <select id="prSheetScope">
-          <option value="APPTS_AND_EVENTS">Ραντεβού (Προς Έγκριση & Εγκεκριμένα) + Εκδηλώσεις Κτηρίων</option>
-          <option value="PENDING_ONLY">Μόνο Ραντεβού Προς Έγκριση (Εκκρεμή)</option>
-          <option value="ALL_APPTS">Μόνο Ραντεβού (Προς Έγκριση & Εγκεκριμένα)</option>
+          <optgroup label="🏢 Παραχωρήσεις & Εκδηλώσεις Κτηρίων">
+            <option value="PENDING_BOOKINGS">Μόνο Παραχωρήσεις Κτηρίων που Εκκρεμούν (Προς Έγκριση ✔ / ✖)</option>
+            <option value="APPROVED_BOOKINGS">Μόνο Εγκεκριμένες Παραχωρήσεις & Εκδηλώσεις Κτηρίων</option>
+            <option value="ALL_BOOKINGS">Όλες οι Παραχωρήσεις Κτηρίων (Εκκρεμείς + Εγκεκριμένες)</option>
+          </optgroup>
+          <optgroup label="📅 Ραντεβού & Υποχρεώσεις Δημάρχου">
+            <option value="PENDING_ONLY">Μόνο Ραντεβού Δημάρχου Προς Έγκριση (Εκκρεμή ✔ / ✖)</option>
+            <option value="ALL_APPTS">Όλα τα Ραντεβού Δημάρχου (Προς Έγκριση & Εγκεκριμένα)</option>
+          </optgroup>
+          <optgroup label="📋 Συγκεντρωτικά">
+            <option value="APPTS_AND_EVENTS">Συγκεντρωτικό Όλων (Ραντεβού + Εκκρεμείς & Εγκεκριμένες Παραχωρήσεις)</option>
+          </optgroup>
         </select>
       </div>
       <div class="r2 fg">
