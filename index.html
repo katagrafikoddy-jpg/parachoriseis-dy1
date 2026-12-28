@@ -6,9 +6,6 @@
   <title>ΔΗΜΟΣ ΔΑΦΝΗΣ-ΥΜΗΤΤΟΥ | ΠΑΡΑΧΩΡΗΣΕΙΣ & ΠΡΟΓΡΑΜΜΑ ΔΗΜΑΡΧΟΥ</title>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
     :root { --p:#1b4965; --pl:#2c6e91; --ac:#0f766e; --bg:#f1f5f9; --txt:#1e293b; --mut:#64748b; --brd:#cbd5e1; --ok:#15803d; --warn:#b45309; --err:#b91c1c; }
     * { box-sizing:border-box; font-family:'Segoe UI',Tahoma,sans-serif; }
@@ -196,7 +193,7 @@
           <div id="bErr" class="al al-err"></div>
           <div id="bOk" class="al al-ok"></div>
 
-         <!-- ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ ΜΕ ΕΠΙΚΟΛΛΗΣΗ ΚΕΙΜΕΝΟΥ (PASTE) -->
+          <!-- ΑΥΤΟΜΑΤΗ ΕΙΣΑΓΩΓΗ ΜΕ ΕΠΙΚΟΛΛΗΣΗ ΚΕΙΜΕΝΟΥ (PASTE) -->
           <div id="docImportBox" style="background:#f0f9ff;border:2px dashed #0284c7;border-radius:8px;padding:11px 12px;margin-bottom:13px;">
             <label style="color:#0369a1;margin-bottom:5px;font-size:.8rem;">📋 ΕΠΙΚΟΛΛΗΣΗ ΚΕΙΜΕΝΟΥ ΠΑΡΑΧΩΡΗΣΕΩΝ (PASTE)</label>
             <textarea id="pasteTextInput" rows="6" placeholder="Κάντε paste εδώ το κείμενο με μία ή πολλές παραχωρήσεις (π.χ. Κτήριο: ..., Φορέας: ..., Σκοπός: ..., Κάθε Δευτέρα & Τετάρτη έως 30/06, Ώρες: 18:00-20:00)..." style="font-size:.8rem;background:#fff;resize:vertical;"></textarea>
@@ -466,11 +463,11 @@
   </div>
 </div>
 
-<!-- MODAL ΕΠΙΒΕΒΑΙΩΣΗΣ ΠΟΛΛΑΠΛΩΝ ΠΑΡΑΧΩΡΗΣΕΩΝ ΑΠΟ ΕΓΓΡΑΦΟ / ΦΩΤΟΓΡΑΦΙΑ -->
+<!-- MODAL ΕΠΙΒΕΒΑΙΩΣΗΣ ΠΟΛΛΑΠΛΩΝ ΠΑΡΑΧΩΡΗΣΕΩΝ ΑΠΟ ΕΠΙΚΟΛΛΗΣΗ ΚΕΙΜΕΝΟΥ -->
 <div id="docReviewModal" class="modal-bg" onclick="if(event.target===this) closeDocReviewModal()">
   <div class="modal-box" style="max-width:780px;">
     <div class="modal-head" style="background:#0f766e;">
-      <h3 id="docReviewTitle">📄 ΑΥΤΟΜΑΤΗ ΑΝΑΓΝΩΣΗ ΑΠΟΦΑΣΗΣ — ΕΠΙΒΕΒΑΙΩΣΗ</h3>
+      <h3 id="docReviewTitle">📋 ΑΥΤΟΜΑΤΗ ΑΝΑΓΝΩΣΗ ΚΕΙΜΕΝΟΥ — ΕΠΙΒΕΒΑΙΩΣΗ</h3>
       <button type="button" onclick="closeDocReviewModal()" style="background:rgba(255,255,255,0.2);color:#fff;padding:4px 9px;">✖</button>
     </div>
     <div id="docReviewMeta" style="padding:10px 16px;background:#f0fdfa;border-bottom:1px solid #99f6e4;font-size:.82rem;color:#115e59;"></div>
