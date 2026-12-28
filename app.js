@@ -8,7 +8,6 @@ const firebaseConfig = {
   appId: "1:953119887568:web:9e1b359e5511eaf1288ed5",
   measurementId: "G-NDJ5EZ5MLT"
 };
-
 firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 db.enablePersistence().catch(() => {});
@@ -34,7 +33,7 @@ const DEF_B = [
 let users = [], buildings = [], bookings = [], mayorAppts = [], globalChat = [], privateChat = [];
 let activeChatTarget = 'ALL', curUser = null, calDate = new Date(), mayorCalDate = new Date();
 let mayorScheduleMode = 'list', activeThreadBkId = null, pendingDecision = null, pendingApptApprovalId = null;
-let pendingOverlapCallback = null, cloudConnected = false, mayorCurrentIdx = 0;
+let pendingOverlapCallback = null, cloudConnected = false, mayorCurrentIdx = 0, pendingParsedItems = [];
 
 try { const s = sessionStorage.getItem(K_S); if (s) curUser = JSON.parse(s); } catch (e) {}
 
@@ -701,72 +700,192 @@ function exportCSV() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8;' })); a.download = 'parachoriseis.csv'; a.click();
 }
 
-/* === ΑΥΤΟΜΑΤΗ ΑΝΑΓΝΩΣΗ ΕΓΓΡΑΦΩΝ ΑΠΟΦΑΣΕΩΝ (PDF / DOCX / TXT) === */
+/* === ΑΥΤΟΜΑΤΗ ΑΝΑΓΝΩΣΗ PDF / ΣΚΑΝΑΡΙΣΜΕΝΩΝ / ΦΩΤΟΓΡΑΦΙΩΝ ΜΕ ΠΟΛΛΑΠΛΕΣ ΠΑΡΑΧΩΡΗΣΕΙΣ === */
 if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 function normEl(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zα-ω0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
-async function extractTextFromFile(file) {
+
+async function runOcrOnImageSource(imgSource, statusEl, label) {
+  if (typeof Tesseract === 'undefined') throw new Error('Δεν φορτώθηκε το Tesseract.js.');
+  statusEl.textContent = `🔍 Ανάγνωση εικόνας / OCR (${label})...`;
+  const res = await Tesseract.recognize(imgSource, 'ell+eng', {
+    logger: m => { if (m.status === 'recognizing text' && typeof m.progress === 'number') statusEl.textContent = `🔍 Ανάγνωση (${label}): ${Math.round(m.progress * 100)}%`; }
+  });
+  return res.data && res.data.text ? res.data.text : '';
+}
+
+async function extractTextFromFile(file, statusEl) {
   const ext = file.name.split('.').pop().toLowerCase();
   if (ext === 'txt') return await file.text();
   if (ext === 'docx') { const buf = await file.arrayBuffer(); return (await mammoth.extractRawText({ arrayBuffer: buf })).value || ''; }
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return await runOcrOnImageSource(file, statusEl, file.name);
   if (ext === 'pdf') {
     const buf = await file.arrayBuffer(), pdf = await pdfjsLib.getDocument({ data: buf }).promise; let txt = '';
     for (let i = 1; i <= pdf.numPages; i++) { const p = await pdf.getPage(i); txt += (await p.getTextContent()).items.map(it => it.str).join(' ') + '\n'; }
-    return txt;
+    if (txt.trim().length >= 30) return txt;
+    let ocrTxt = ''; const maxPages = Math.min(pdf.numPages, 6);
+    for (let i = 1; i <= maxPages; i++) {
+      const page = await pdf.getPage(i), vp = page.getViewport({ scale: 1.8 }), cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height; await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      ocrTxt += (await runOcrOnImageSource(cv, statusEl, `σελ. ${i}/${maxPages}`)) + '\n';
+    }
+    return ocrTxt;
   }
   throw new Error('Μη υποστηριζόμενος τύπος αρχείου.');
 }
+
 function roundTo15Min(hStr, mStr) {
   let h = parseInt(hStr, 10), m = parseInt(mStr || '0', 10); if (isNaN(h) || h < 0 || h > 23) return ''; if (isNaN(m)) m = 0;
   m = Math.round(m / 15) * 15; if (m === 60) { m = 0; h = (h + 1) % 24; }
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
-function parseGreekDecisionText(rawText) {
-  const text = rawText.replace(/\r/g, '\n').replace(/[ \t]+/g, ' '), out = { protocol: '', ada: '', date: '', endDate: '', startTime: '', endTime: '', applicant: '', purpose: '', buildingId: '', status: 'ΕΓΚΕΚΡΙΜΕΝΗ' };
-  const ada = text.match(/ΑΔΑ\s*[:：\-]?\s*([Α-ΩA-Z0-9]{5,12}-[Α-ΩA-Z0-9]{2,5})/i); if (ada) out.ada = ada[1].toUpperCase();
-  const pr = text.match(/(?:Αρ(?:ιθ)?\.?\s*Πρωτ(?:οκόλλου)?|Πρωτ(?:όκολλο)?)\s*[:：.]?\s*([0-9]{1,7}(?:\s*\/\s*[0-9\-/.]{2,10})?)/i); if (pr) out.protocol = pr[1].replace(/\s+/g, '');
-  const dRe = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/g, allD = []; let dm; while ((dm = dRe.exec(text)) !== null) allD.push(`${dm[3]}-${String(dm[2]).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`);
-  const rng = text.match(/από\s*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2})\s*(?:έως|εως|μέχρι|-|–)\s*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2})/i);
-  if (rng) { const p1 = rng[1].split(/[\/\-.]/), p2 = rng[2].split(/[\/\-.]/); out.date = `${p1[2]}-${String(p1[1]).padStart(2, '0')}-${String(p1[0]).padStart(2, '0')}`; out.endDate = `${p2[2]}-${String(p2[1]).padStart(2, '0')}-${String(p2[0]).padStart(2, '0')}`; }
-  else if (allD.length) out.date = allD[allD.length - 1];
-  const tr = text.match(/(?:ώρα|ώρες|από)?\s*(\d{1,2})\s*[:.]\s*(\d{2})\s*(?:έως|εως|μέχρι|-|–)\s*(\d{1,2})\s*[:.]\s*(\d{2})/i);
-  if (tr) { out.startTime = roundTo15Min(tr[1], tr[2]); out.endTime = roundTo15Min(tr[3], tr[4]); }
-  const app = text.match(/(?:στον|στην|στο|του|της|Φορέας|Σύλλογος|Αιτών|Παραχώρηση\s+(?:στον|στην|στο))\s+([Α-Ωα-ωΆ-Ώά-ώA-Za-z0-9«»"'.,\-\s]{4,80}?)(?=\s+(?:για|το|την|τα|στις|από|του\s+χώρου|,\s*για|\n|$))/i);
-  if (app) out.applicant = app[1].replace(/^["«']|["»']$/g, '').trim();
-  const purp = text.match(/(?:για\s+την?\s+(?:πραγματοποίηση|διεξαγωγή|εκδήλωση|χρήση)|Σκοπός\s*[:：]|Θέμα\s*[:：])\s*([^\n.;]{5,120})/i);
-  if (purp) out.purpose = purp[1].trim();
-  const normTxt = normEl(text); let best = null, scoreBest = 0;
+
+function guessBuildingOrNewName(chunkText) {
+  const normChunk = normEl(chunkText); let best = null, scoreBest = 0;
   buildings.filter(b => b.status === 'ΕΝΕΡΓΟ').forEach(b => {
-    let sc = 0; normEl(b.name).split(' ').filter(t => t.length > 3).forEach(tk => { if (normTxt.includes(tk)) sc++; });
+    let sc = 0; normEl(b.name).split(' ').filter(t => t.length > 3).forEach(tk => { if (normChunk.includes(tk)) sc++; });
     if (sc > scoreBest && sc >= 1) { scoreBest = sc; best = b; }
   });
-  if (best) out.buildingId = best.id;
-  if (/απορρίπτ|δεν\s+εγκρίν/i.test(text)) out.status = 'ΑΠΟΡΡΙΦΘΕΙΣΑ'; else if (/εγκρίν|αποφασίζ|παραχωρ/i.test(text)) out.status = 'ΕΓΚΕΚΡΙΜΕΝΗ'; else out.status = 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ';
-  return out;
+  if (best && scoreBest >= 2) return { buildingId: best.id, newBuildingName: '' };
+  const sm = chunkText.match(/((?:\d{1,2}[οη]?\s*)?(?:Δημοτικό|Γυμνάσιο|Λύκειο|Νηπιαγωγείο|ΕΠΑΛ|Κλειστό\s+Γυμναστήριο|Πολιτιστικό\s+Κέντρο|Αμφιθέατρο|Αίθουσα|Θέατρο|Γήπεδο|Στάδιο|Βιβλιοθήκη)[^\n,;.:()]{0,45})/i);
+  if (sm) {
+    const rawName = sm[1].replace(/\s+/g, ' ').trim();
+    const ex = buildings.find(b => normEl(b.name).includes(normEl(rawName)) || normEl(rawName).includes(normEl(b.name)));
+    return ex ? { buildingId: ex.id, newBuildingName: '' } : { buildingId: '__NEW__', newBuildingName: rawName };
+  }
+  return best ? { buildingId: best.id, newBuildingName: '' } : { buildingId: '', newBuildingName: '' };
 }
+
+function parseSingleGrantChunk(chunkText, sharedAda, sharedProt, fileName) {
+  const text = chunkText.replace(/\r/g, '\n').replace(/[ \t]+/g, ' ').trim();
+  if (text.length < 18) return null;
+  if (!/\b\d{1,2}\s*[:.]\s*\d{2}\b/.test(text) && !/\b\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2}\b/.test(text) && !/(σχολείο|γυμνάσιο|λύκειο|νηπιαγωγείο|κλειστό|πολιτιστικό|αίθουσα|αμφιθέατρο|στάδιο|γήπεδο|θέατρο|βιβλιοθήκη)/i.test(text)) return null;
+
+  let date = '', endDate = '', startTime = '', endTime = '';
+  const rng = text.match(/από\s*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2})\s*(?:έως|εως|μέχρι|-|–)\s*(\d{1,2}[\/\-.]\d{1,2}[\/\-.]20\d{2})/i);
+  if (rng) {
+    const p1 = rng[1].split(/[\/\-.]/), p2 = rng[2].split(/[\/\-.]/);
+    date = `${p1[2]}-${String(p1[1]).padStart(2, '0')}-${String(p1[0]).padStart(2, '0')}`;
+    endDate = `${p2[2]}-${String(p2[1]).padStart(2, '0')}-${String(p2[0]).padStart(2, '0')}`;
+  } else {
+    const dm = text.match(/\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](20\d{2})\b/);
+    if (dm) date = `${dm[3]}-${String(dm[2]).padStart(2, '0')}-${String(dm[1]).padStart(2, '0')}`;
+  }
+  const tr = text.match(/(\d{1,2})\s*[:.]\s*(\d{2})\s*(?:έως|εως|μέχρι|-|–)\s*(\d{1,2})\s*[:.]\s*(\d{2})/i);
+  if (tr) { startTime = roundTo15Min(tr[1], tr[2]); endTime = roundTo15Min(tr[3], tr[4]); }
+
+  const appM = text.match(/(?:στον|στην|στο|του|της|Φορέας\s*:?|Σύλλογος\s*:?|Αιτών\s*:?|Παραχώρηση\s+(?:στον|στην|στο))\s+([Α-Ωα-ωΆ-Ώά-ώA-Za-z0-9«»"'.,\-\s]{4,75}?)(?=\s+(?:για|το|την|τα|στις|από|του\s+χώρου|,\s*για|\n|$))/i);
+  const purpM = text.match(/(?:για\s+την?\s+(?:πραγματοποίηση|διεξαγωγή|εκδήλωση|χρήση)|Σκοπός\s*[:：]|Θέμα\s*[:：])\s*([^\n.;]{5,110})/i);
+  const bInfo = guessBuildingOrNewName(text);
+  const prot = [sharedProt ? `Πρωτ. ${sharedProt}` : '', sharedAda ? `ΑΔΑ: ${sharedAda}` : ''].filter(Boolean).join(' | ');
+  let status = /απορρίπτ|δεν\s+εγκρίν/i.test(text) ? 'ΑΠΟΡΡΙΦΘΕΙΣΑ' : (isSuperAdmin() ? 'ΕΓΚΕΚΡΙΜΕΝΗ' : 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ');
+
+  return {
+    selected: true, buildingId: bInfo.buildingId, newBuildingName: bInfo.newBuildingName,
+    applicant: appM ? appM[1].replace(/^["«']|["»']$/g, '').trim() : 'Φορέας (από απόφαση)',
+    purpose: purpM ? purpM[1].trim() : text.slice(0, 90).replace(/\n/g, ' ').trim(),
+    date: date || new Date().toISOString().slice(0, 10), endDate: (endDate && endDate > date) ? endDate : '',
+    startTime: startTime || '17:00', endTime: endTime || '19:00', protocol: prot || '-', status,
+    notes: `Αυτόματη ανάγνωση από: ${fileName}`
+  };
+}
+
+function parseMultipleDecisions(rawText, fileName) {
+  const clean = rawText.replace(/\r/g, '\n');
+  const adaM = clean.match(/ΑΔΑ\s*[:：\-]?\s*([Α-ΩA-Z0-9]{5,12}-[Α-ΩA-Z0-9]{2,5})/i);
+  const protM = clean.match(/(?:Αρ(?:ιθ)?\.?\s*Πρωτ(?:οκόλλου)?|Πρωτ(?:όκολλο)?)\s*[:：.]?\s*([0-9]{1,7}(?:\s*\/\s*[0-9\-/.]{2,10})?)/i);
+  const sharedAda = adaM ? adaM[1].toUpperCase() : '', sharedProt = protM ? protM[1].replace(/\s+/g, '') : '';
+  const chunks = clean.split(/(?=\n\s*(?:\d{1,2}\s*[.)\-]|•|-\s+[Α-ΩA-Z]))|\n{2,}/).map(c => c.trim()).filter(c => c.length >= 18);
+  const items = []; chunks.forEach(ch => { const p = parseSingleGrantChunk(ch, sharedAda, sharedProt, fileName); if (p) items.push(p); });
+  if (!items.length) { const single = parseSingleGrantChunk(clean, sharedAda, sharedProt, fileName); if (single) items.push(single); }
+  return { sharedAda, sharedProt, items };
+}
+
+function openDocReviewModal(fileName, sharedAda, sharedProt) {
+  document.getElementById('docReviewTitle').textContent = `📄 ΑΥΤΟΜΑΤΗ ΑΝΑΓΝΩΣΗ: ${fileName}`;
+  document.getElementById('docReviewMeta').innerHTML = `Εντοπίστηκαν <strong>${pendingParsedItems.length}</strong> παραχωρήσεις.${sharedProt ? ` • Πρωτ.: <strong>${sharedProt}</strong>` : ''}${sharedAda ? ` • ΑΔΑ: <strong>${sharedAda}</strong>` : ''} • Ελέγξτε τις και πατήστε <strong>Έγκριση & Καταχώρηση</strong>.`;
+  document.getElementById('docToggleAll').checked = true; renderDocReviewList();
+  document.getElementById('docReviewModal').style.display = 'flex';
+}
+function closeDocReviewModal() { pendingParsedItems = []; document.getElementById('docReviewModal').style.display = 'none'; }
+function toggleAllParsedDocs(checked) { pendingParsedItems.forEach(it => { it.selected = checked; }); renderDocReviewList(); }
+function updateParsedField(idx, field, val) { if (pendingParsedItems[idx]) pendingParsedItems[idx][field] = val; }
+
+function renderDocReviewList() {
+  const listEl = document.getElementById('docReviewList'), tOpts = buildTime24Options('-- Ώρα --');
+  const bldOptsBase = buildings.filter(b => b.status === 'ΕΝΕΡΓΟ').map(b => `<option value="${b.id}">${b.name} (${b.area})</option>`).join('');
+  listEl.innerHTML = pendingParsedItems.map((it, idx) => {
+    const isNew = it.buildingId === '__NEW__';
+    const bldSel = `<select onchange="updateParsedField(${idx},'buildingId',this.value);renderDocReviewList();" style="font-size:.82rem;"><option value="">-- Επιλογή Κτηρίου --</option><option value="__NEW__" ${isNew ? 'selected' : ''}>➕ ΔΗΜΙΟΥΡΓΙΑ ΝΕΟΥ ΚΤΗΡΙΟΥ / ΣΧΟΛΕΙΟΥ</option>${bldOptsBase.replace(`value="${it.buildingId}"`, `value="${it.buildingId}" selected`)}</select>`;
+    const newInp = isNew ? `<input type="text" value="${(it.newBuildingName || '').replace(/"/g, '&quot;')}" oninput="updateParsedField(${idx},'newBuildingName',this.value)" placeholder="Όνομα νέου σχολείου/κτηρίου..." style="margin-top:5px;border:1px solid #0f766e;background:#f0fdfa;font-size:.82rem;" />` : '';
+    return `<div style="background:#fff;border:1px solid #cbd5e1;border-left:5px solid ${it.selected ? '#0f766e' : '#94a3b8'};border-radius:8px;padding:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:700;cursor:pointer;"><input type="checkbox" style="width:auto;" ${it.selected ? 'checked' : ''} onchange="updateParsedField(${idx},'selected',this.checked);renderDocReviewList();" /> Παραχώρηση #${idx + 1} ${isNew ? '<span class="tag-ev" style="background:#ccfbf1;color:#115e59;">ΝΕΟ ΚΤΗΡΙΟ</span>' : ''}</label>
+        <span class="badge ${it.endDate ? 'tag-yr' : 'st-ok'}">${it.endDate ? 'ΕΤΗΣΙΑ ΣΕΙΡΑ' : 'ΜΕΜΟΝΩΜΕΝΗ'}</span>
+      </div>
+      <div class="r2 fg" style="margin-bottom:8px;"><div><label>ΚΤΗΡΙΟ / ΣΧΟΛΕΙΟ</label>${bldSel}${newInp}</div><div><label>ΦΟΡΕΑΣ / ΣΥΛΛΟΓΟΣ</label><input type="text" value="${(it.applicant || '').replace(/"/g, '&quot;')}" oninput="updateParsedField(${idx},'applicant',this.value)" style="font-size:.82rem;" /></div></div>
+      <div class="fg" style="margin-bottom:8px;"><label>ΣΚΟΠΟΣ / ΕΚΔΗΛΩΣΗ</label><input type="text" value="${(it.purpose || '').replace(/"/g, '&quot;')}" oninput="updateParsedField(${idx},'purpose',this.value)" style="font-size:.82rem;" /></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;">
+        <div><label>ΑΠΟ</label><input type="date" value="${it.date}" onchange="updateParsedField(${idx},'date',this.value)" style="font-size:.8rem;" /></div>
+        <div><label>ΕΩΣ</label><input type="date" value="${it.endDate || ''}" onchange="updateParsedField(${idx},'endDate',this.value)" style="font-size:.8rem;" /></div>
+        <div><label>ΕΝΑΡΞΗ</label><select onchange="updateParsedField(${idx},'startTime',this.value)" style="font-size:.8rem;">${tOpts.replace(`value="${it.startTime}"`, `value="${it.startTime}" selected`)}</select></div>
+        <div><label>ΛΗΞΗ</label><select onchange="updateParsedField(${idx},'endTime',this.value)" style="font-size:.8rem;">${tOpts.replace(`value="${it.endTime}"`, `value="${it.endTime}" selected`)}</select></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function confirmParsedBatch() {
+  const chosen = pendingParsedItems.filter(x => x.selected); if (!chosen.length) return alert('Επιλέξτε τουλάχιστον μία παραχώρηση.');
+  const btn = document.getElementById('btnConfirmDocBatch'); btn.disabled = true; btn.textContent = 'ΚΑΤΑΧΩΡΗΣΗ...';
+  try {
+    const stamp = nowStamp(), baseNow = Date.now(), createdMap = new Map(), batch = db.batch(); let totalSaved = 0;
+    for (let i = 0; i < chosen.length; i++) {
+      const it = chosen[i]; let bldId = it.buildingId;
+      if (bldId === '__NEW__') {
+        const nm = (it.newBuildingName || '').trim(); if (!nm) continue;
+        const key = normEl(nm), ex = buildings.find(b => normEl(b.name) === key) || createdMap.get(key);
+        if (ex) bldId = ex.id;
+        else {
+          const newId = 'b_' + (baseNow + i);
+          const obj = { id: newId, name: nm, area: /υμηττ/i.test(nm) ? 'ΥΜΗΤΤΟΣ' : 'ΔΑΦΝΗ', address: '-', capacity: '-', department: 'Τμήμα Παιδείας', equipment: '-', status: 'ΕΝΕΡΓΟ' };
+          await db.collection('buildings').doc(newId).set(obj); createdMap.set(key, obj); bldId = newId;
+        }
+      }
+      if (!bldId) continue;
+      let targetDates = [it.date], seriesId = null;
+      if (it.endDate && it.endDate > it.date) { targetDates = getWeeklyDates(it.date, it.endDate).slice(0, 60); if (targetDates.length > 1) seriesId = 'yr_' + (baseNow + i * 100); }
+      const st = isSuperAdmin() ? (it.status || 'ΕΓΚΕΚΡΙΜΕΝΗ') : 'ΣΕ ΕΚΚΡΕΜΟΤΗΤΑ';
+      targetDates.forEach((dt, j) => {
+        const recId = baseNow + i * 100 + j + 10;
+        batch.set(db.collection('bookings').doc(String(recId)), {
+          id: recId, seriesId, buildingId: bldId, applicant: it.applicant || 'Φορέας', purpose: it.purpose || 'Παραχώρηση χώρου',
+          date: dt, startTime: it.startTime || '17:00', endTime: it.endTime || '19:00', protocol: it.protocol || '-', status: st,
+          notes: it.notes || '', assignedDeputy: '', assignedDeputyName: '', createdBy: curUser.fullName, uName: curUser.username,
+          decisionLog: st === 'ΕΓΚΕΚΡΙΜΕΝΗ' ? `Αυτόματη έγκριση από έγγραφο (${stamp})` : '',
+          editHistory: [{ editor: curUser.fullName, role: curUser.role, time: stamp, changes: `Αυτόματη εισαγωγή από έγγραφο (${st})`, note: '' }], comments: []
+        });
+      });
+      totalSaved++;
+    }
+    await batch.commit(); closeDocReviewModal();
+    const okEl = document.getElementById('bOk');
+    okEl.textContent = `✅ Καταχωρήθηκαν ${totalSaved} παραχωρήσεις${createdMap.size ? ` και ${createdMap.size} νέα κτήρια!` : '!'}`;
+    okEl.style.display = 'block'; setTimeout(() => { okEl.style.display = 'none'; }, 5000);
+  } catch (err) { alert('Σφάλμα: ' + err.message); }
+  finally { btn.disabled = false; btn.textContent = '✔ ΕΓΚΡΙΣΗ & ΚΑΤΑΧΩΡΗΣΗ ΕΠΙΛΕΓΜΕΝΩΝ'; }
+}
+
 async function handleDecisionFileUpload(e) {
   const file = e.target.files && e.target.files[0], stEl = document.getElementById('docParseStatus'); if (!file || !stEl) return;
-  stEl.style.display = 'block'; stEl.style.color = '#0369a1'; stEl.textContent = `⏳ Ανάγνωση "${file.name}"...`;
+  stEl.style.display = 'block'; stEl.style.color = '#0369a1'; stEl.textContent = `⏳ Επεξεργασία "${file.name}"...`;
   try {
-    const raw = await extractTextFromFile(file);
-    if (!raw || raw.trim().length < 15) { stEl.style.color = '#b91c1c'; stEl.textContent = '⚠️ Δεν βρέθηκε αναγνώσιμο κείμενο (πιθανόν scan).'; return; }
-    const p = parseGreekDecisionText(raw), ff = [];
-    if (p.buildingId) { document.getElementById('bkBld').value = p.buildingId; ff.push('Κτήριο'); }
-    if (p.applicant) { document.getElementById('bkApp').value = p.applicant; ff.push('Φορέας'); }
-    if (p.purpose) { document.getElementById('bkPurp').value = p.purpose; ff.push('Σκοπός'); }
-    if (p.date) { document.getElementById('bkDate').value = p.date; ff.push('Ημ/νία'); }
-    if (p.endDate && p.endDate > p.date) { document.getElementById('bkRecType').value = 'yearly'; toggleRecurrence(); document.getElementById('bkEndDate').value = p.endDate; ff.push('Ετήσιο'); }
-    else { document.getElementById('bkRecType').value = 'single'; toggleRecurrence(); }
-    if (p.startTime) { document.getElementById('bkStart').value = p.startTime; ff.push('Έναρξη'); }
-    if (p.endTime) { document.getElementById('bkEnd').value = p.endTime; ff.push('Λήξη'); }
-    const protC = [p.protocol ? `Πρωτ. ${p.protocol}` : '', p.ada ? `ΑΔΑ: ${p.ada}` : ''].filter(Boolean).join(' | ');
-    if (protC) { document.getElementById('bkProt').value = protC; ff.push('Πρωτ/ΑΔΑ'); }
-    if (isSuperAdmin() && p.status) document.getElementById('bkStat').value = p.status;
-    document.getElementById('bkNote').value = `Αυτόματη εισαγωγή από: ${file.name}`;
-    stEl.style.color = '#15803d'; stEl.innerHTML = `✅ Αναγνώστηκαν: <strong>${ff.join(', ') || 'Βασικό κείμενο'}</strong>.`;
-    if (document.getElementById('autoSubmitDoc').checked && document.getElementById('bkBld').value && document.getElementById('bkApp').value && document.getElementById('bkPurp').value && document.getElementById('bkDate').value && document.getElementById('bkStart').value && document.getElementById('bkEnd').value) {
-      document.getElementById('bookForm').requestSubmit();
-    }
-  } catch (err) { stEl.style.color = '#b91c1c'; stEl.textContent = '❌ Σφάλμα: ' + err.message; }
+    const raw = await extractTextFromFile(file, stEl);
+    if (!raw || raw.trim().length < 15) { stEl.style.color = '#b91c1c'; stEl.textContent = '⚠️ Δεν εντοπίστηκε αναγνώσιμο κείμενο.'; return; }
+    const { sharedAda, sharedProt, items } = parseMultipleDecisions(raw, file.name);
+    if (!items.length) { stEl.style.color = '#b91c1c'; stEl.textContent = '⚠️ Δεν εντοπίστηκαν παραχωρήσεις στο κείμενο.'; return; }
+    pendingParsedItems = items; stEl.style.color = '#15803d'; stEl.textContent = `✅ Βρέθηκαν ${items.length} παραχωρήσεις.`;
+    openDocReviewModal(file.name, sharedAda, sharedProt);
+  } catch (err) { console.error(err); stEl.style.color = '#b91c1c'; stEl.textContent = '❌ Σφάλμα: ' + err.message; }
   finally { e.target.value = ''; }
 }
 
