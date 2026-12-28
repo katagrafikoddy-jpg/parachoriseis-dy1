@@ -925,3 +925,29 @@ async function handleDecisionFileUpload(e) {
 }
 
 if (curUser && curUser.username) startApp();
+function handlePastedTextImport() {
+  const inp = document.getElementById('pasteTextInput');
+  const stEl = document.getElementById('docParseStatus');
+  if (!inp || !stEl) return;
+
+  const raw = inp.value.trim();
+  stEl.style.display = 'block';
+
+  if (raw.length < 15) {
+    stEl.style.color = '#b91c1c';
+    stEl.textContent = '⚠️ Κάντε πρώτα επικόλληση (paste) του κειμένου παραχωρήσεων.';
+    return;
+  }
+
+  const { sharedAda, sharedProt, items } = parseMultipleDecisions(raw, 'Επικόλληση Κειμένου');
+  if (!items.length) {
+    stEl.style.color = '#b91c1c';
+    stEl.textContent = '⚠️ Δεν εντοπίστηκαν στοιχεία παραχωρήσεων στο κείμενο.';
+    return;
+  }
+
+  pendingParsedItems = items;
+  stEl.style.color = '#15803d';
+  stEl.textContent = `✅ Βρέθηκαν ${items.length} παραχωρήσεις. Ελέγξτε τις στο παράθυρο επιβεβαίωσης.`;
+  openDocReviewModal('Επικόλληση Κειμένου', sharedAda, sharedProt);
+}
